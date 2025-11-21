@@ -1,0 +1,116 @@
+{
+  "model": {
+    "base_classifier": "distilbert-base-uncased",
+    "embedding_model": "all-MiniLM-L6-v2",
+    "ner_model": "dbmdz/bert-large-cased-finetuned-conll03-english",
+    "embedding_dim": 384,
+    "max_epochs": 10,
+    "learning_rate": 2e-5,
+    "batch_size": 16,
+    "warmup_steps": 500
+  },
+  "processing": {
+    "max_sequence_length": 512,
+    "min_text_length": 10,
+    "remove_special_chars": true,
+    "normalize_whitespace": true,
+    "lowercase_text": true,
+    "preserve_technical_terms": true
+  },
+  "extraction": {
+    "pressure_units": ["PSI", "bar", "MPa", "kPa", "atm", "torr"],
+    "temperature_units": ["°C", "°F", "K", "°R", "Celsius", "Fahrenheit"],
+    "dimension_units": ["mm", "cm", "m", "in", "inch", "ft", "yard"],
+    "number_precision": 2,
+    "tolerance_range": 0.1,
+    "common_materials": [
+      "acero", "aluminio", "acero inoxidable", "hierro", "cobre",
+      "latón", "bronce", "titanio", "níquel", "cromo", "zinc",
+      "plástico", "PVC", "ABS", "polietileno", "cerámica",
+      "vidrio", "goma", "elastómero"
+    ]
+  },
+  "matching": {
+    "similarity_threshold": 0.8,
+    "fuzzy_threshold": 75,
+    "algorithm": "hybrid",
+    "max_cluster_size": 100,
+    "min_cluster_size": 2,
+    "name_weight": 0.4,
+    "description_weight": 0.4,
+    "features_weight": 0.2
+  },
+  "database": {
+    "vector_db_type": "faiss",
+    "vector_db_path": "data/vector_index",
+    "index_type": "IVF",
+    "nlist": 100,
+    "persist_directory": "data/persistent_storage"
+  },
+  "logging": {
+    "level": "INFO",
+    "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    "file_path": "logs/nlp_classification.log",
+    "max_file_size": 10485760,
+    "backup_count": 5
+  },
+  "system": {
+    "device": "auto",
+    "n_jobs": -1,
+    "cache_dir": "data/cache",
+    "confidence_threshold": 0.6,
+    "max_results_per_query": 10
+  },
+  "training": {
+    "validation_split": 0.2,
+    "early_stopping_patience": 3,
+    "gradient_accumulation_steps": 2,
+    "fp16": true,
+    "report_to": null,
+    "save_total_limit": 3,
+    "load_best_model_at_end": true,
+    "metric_for_best_model": "eval_loss",
+    "greater_is_better": false
+  },
+  "metadata_generation": {
+    "enable_auto_tags": true,
+    "enable_compatibility": true,
+    "enable_lifecycle": true,
+    "max_tags_per_product": 20,
+    "confidence_threshold": 0.5,
+    "tag_categories": {
+      "material": ["metal", "plastic", "ceramic", "composite"],
+      "application": ["water", "steam", "gas", "oil", "chemical"],
+      "industry": ["food", "pharmaceutical", "chemical", "oil_gas", "power"],
+      "compliance": ["iso_standard", "ansi_standard", "asme_standard"]
+    }
+  },
+  "performance": {
+    "batch_processing": true,
+    "batch_size": 32,
+    "parallel_processing": true,
+    "max_workers": 4,
+    "memory_limit_gb": 8,
+    "cache_size_mb": 512
+  },
+  "export": {
+    "formats": ["json", "csv"],
+    "include_raw_data": false,
+    "include_intermediate_results": false,
+    "compression": false,
+    "encoding": "utf-8"
+  },
+  "api": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "workers": 4,
+    "timeout": 300,
+    "max_request_size": "10MB",
+    "cors_enabled": true,
+    "rate_limiting": {
+      "enabled": true,
+      "requests_per_minute": 1000,
+      "requests_per_hour": 10000
+    }
+  }
+}

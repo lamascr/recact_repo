@@ -1,0 +1,44 @@
+# Configuración de Supabase para Sistema Genético
+
+# URL del proyecto Supabase
+SUPABASE_URL=https://your-project.supabase.co
+
+# Clave de servicio para operaciones administrativas
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+
+# URL pública del proyecto
+SUPABASE_PUBLIC_URL=https://your-project.supabase.co
+
+# URL de API anónina
+SUPABASE_ANON_KEY=your-anon-key
+
+# Configuración adicional
+JWT_SECRET=your-jwt-secret
+ENCRYPTION_KEY=your-encryption-key
+
+# Configuración de CORS
+ALLOWED_ORIGINS=http://localhost:3000,https://yourdomain.com
+
+# Configuración de Edge Functions
+EDGE_FUNCTION_TIMEOUT=30000
+MAX_FUNCTION_MEMORY=512
+
+# Configuración del sistema genético
+DEFAULT_POPULATION_SIZE=50
+DEFAULT_GENERATIONS=100
+DEFAULT_MUTATION_RATE=0.1
+DEFAULT_CROSSOVER_RATE=0.8
+DEFAULT_ELITE_SIZE=5
+
+# Configuración de base de datos
+DB_POOL_SIZE=10
+DB_TIMEOUT=30
+
+# Configuración de logging
+LOG_LEVEL=INFO
+LOG_RETENTION_DAYS=30
+
+# Configuración de monitoreo
+ENABLE_PERFORMANCE_MONITORING=true
+ENABLE_ERROR_TRACKING=true
+ENABLE_ALERTS=true

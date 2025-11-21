@@ -1,0 +1,126 @@
+{
+  "app": {
+    "title": "سیستم مدیریت موجودی شیرها",
+    "description": "سیستم جامع مدیریت موجودی سازمانی"
+  },
+  "common": {
+    "welcome": "خوش آمدید",
+    "login": "ورود",
+    "logout": "خروج",
+    "save": "ذخیره",
+    "cancel": "لغو",
+    "edit": "ویرایش",
+    "delete": "حذف",
+    "add": "افزودن",
+    "search": "جستجو",
+    "filter": "فیلتر",
+    "sort": "مرتب‌سازی",
+    "loading": "در حال بارگذاری...",
+    "error": "خطا",
+    "success": "موفقیت",
+    "warning": "هشدار",
+    "info": "اطلاعات",
+    "confirm": "تأیید",
+    "back": "بازگشت",
+    "next": "بعدی",
+    "previous": "قبلی",
+    "close": "بستن",
+    "yes": "بله",
+    "no": "خیر",
+    "ok": "باشه"
+  },
+  "navigation": {
+    "dashboard": "داشبورد",
+    "inventory": "موجودی",
+    "reports": "گزارشات",
+    "licenses": "مجوزها",
+    "settings": "تنظیمات",
+    "mobile_count": "شمارش موبایل",
+    "home": "خانه"
+  },
+  "inventory": {
+    "title": "مدیریت موجودی",
+    "products": "محصولات",
+    "add_product": "افزودن محصول",
+    "edit_product": "ویرایش محصول",
+    "delete_product": "حذف محصول",
+    "product_name": "نام محصول",
+    "product_code": "کد محصول",
+    "category": "دسته‌بندی",
+    "stock": "موجودی",
+    "price": "قیمت",
+    "location": "مکان",
+    "description": "توضیحات",
+    "supplier": "تأمین‌کننده",
+    "barcode": "بارکد",
+    "qr_code": "کد QR"
+  },
+  "reports": {
+    "title": "گزارشات",
+    "generate": "تولید گزارش",
+    "pdf": "PDF",
+    "excel": "Excel",
+    "stock_report": "گزارش موجودی",
+    "movements_report": "گزارش حرکات",
+    "low_stock_alerts": "هشدارهای موجودی کم",
+    "export": "صادرات",
+    "download": "دانلود"
+  },
+  "licenses": {
+    "title": "مجوزها",
+    "license_key": "کلید مجوز",
+    "license_type": "نوع مجوز",
+    "expiration_date": "تاریخ انقضا",
+    "active": "فعال",
+    "expired": "منقضی",
+    "trial": "آزمایشی"
+  },
+  "settings": {
+    "title": "تنظیمات",
+    "language": "زبان",
+    "theme": "تم",
+    "dark_mode": "حالت تیره",
+    "light_mode": "حالت روشن",
+    "system": "سیستم",
+    "notifications": "اعلان‌ها",
+    "backup": "پشتیبان‌گیری",
+    "security": "امنیت"
+  },
+  "auth": {
+    "login_title": "ورود",
+    "email": "ایمیل",
+    "password": "رمز عبور",
+    "remember_me": "مرا به خاطر بسپار",
+    "forgot_password": "رمز عبور را فراموش کرده‌اید؟",
+    "login_success": "ورود موفقیت‌آمیز بود",
+    "login_error": "خطا در ورود",
+    "invalid_credentials": "اطلاعات نامعتبر",
+    "session_expired": "جلسه منقضی شده"
+  },
+  "validation": {
+    "required": "این فیلد الزامی است",
+    "email_invalid": "ایمیل نامعتبر",
+    "password_min_length": "رمز عبور باید حداقل ۶ کاراکتر باشد",
+    "number_only": "فقط اعداد مجاز هستند",
+    "positive_number": "باید عدد مثبت باشد",
+    "min_value": "حداقل مقدار: {{min}}",
+    "max_value": "حداکثر مقدار: {{max}}"
+  },
+  "alerts": {
+    "product_added": "محصول با موفقیت اضافه شد",
+    "product_updated": "محصول با موفقیت به‌روزرسانی شد",
+    "product_deleted": "محصول با موفقیت حذف شد",
+    "low_stock": "موجودی کم تشخیص داده شد",
+    "network_error": "خطای شبکه",
+    "data_saved": "داده‌ها ذخیره شدند",
+    "data_deleted": "داده‌ها حذف شدند"
+  },
+  "units": {
+    "pcs": "قطعه",
+    "kg": "کیلوگرم",
+    "m": "متر",
+    "cm": "سانتی‌متر",
+    "liters": "لیتر",
+    "units": "واحد"
+  }
+}

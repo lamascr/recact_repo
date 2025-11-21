@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # React Native development environment
+  rn-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.cache
+    ports:
+      - '8081:8081'
+      - '19000:19000'
+      - '19001:19001'
+    environment:
+      - NODE_ENV=development
+      - REACT_NATIVE_PACKAGER_HOSTNAME=localhost
+    command: npm start -- --reset-cache
+    networks:
+      - rn-network
+
+  # Android emulator (if available)
+  android-emulator:
+    image: android:api-28
+    ports:
+      - '5554:5554'
+    volumes:
+      - android_data:/data
+    environment:
+      - ANDROID_VNC=5901
+    networks:
+      - rn-network
+    command: >
+      sh -c "
+        echo 'Android emulator ready for development'
+        tail -f /dev/null
+      "
+
+  # Mock API server for development
+  mock-api:
+    image: node:18-alpine
+    working_dir: /app
+    volumes:
+      - ./mock-api:/app
+    ports:
+      - '3001:3001'
+    environment:
+      - NODE_ENV=development
+    command: node server.js
+    networks:
+      - rn-network
+
+volumes:
+  android_data:
+  node_modules:
+
+networks:
+  rn-network:
+    driver: bridge

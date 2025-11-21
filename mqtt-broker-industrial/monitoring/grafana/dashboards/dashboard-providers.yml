@@ -1,0 +1,82 @@
+# Grafana Dashboards Configuration for MQTT Broker Industrial
+
+apiVersion: 1
+
+providers:
+  # =====================================================
+  # MQTT Broker Cluster Dashboard
+  # =====================================================
+  - name: 'MQTT Broker Cluster'
+    orgId: 1
+    folder: 'MQTT Industrial'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/mqtt-cluster
+
+  # =====================================================
+  # IoT Device Management Dashboard
+  # =====================================================
+  - name: 'IoT Device Management'
+    orgId: 1
+    folder: 'MQTT Industrial'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/iot-devices
+
+  # =====================================================
+  # Inventory Integration Dashboard
+  # =====================================================
+  - name: 'Inventory Integration'
+    orgId: 1
+    folder: 'MQTT Industrial'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/inventory
+
+  # =====================================================
+  # Performance Analytics Dashboard
+  # =====================================================
+  - name: 'Performance Analytics'
+    orgId: 1
+    folder: 'MQTT Industrial'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/performance
+
+  # =====================================================
+  # Alert Management Dashboard
+  # =====================================================
+  - name: 'Alert Management'
+    orgId: 1
+    folder: 'MQTT Industrial'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/alerts
+
+  # =====================================================
+  # System Health Dashboard
+  # =====================================================
+  - name: 'System Health'
+    orgId: 1
+    folder: 'MQTT Industrial'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/system-health

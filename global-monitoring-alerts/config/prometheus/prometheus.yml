@@ -1,0 +1,241 @@
+# Prometheus Configuration - Global Multi-Region Monitoring
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'global-monitoring'
+    monitor: 'global-monitoring-system'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+# Rules for alerting
+rule_files:
+  - "/etc/prometheus/rules/*.yml"
+
+# Scrape configurations
+scrape_configs:
+  # === GLOBAL CORE SERVICES ===
+  - job_name: 'core-metrics-collector'
+    static_configs:
+      - targets: ['metrics-collector:8080']
+    scrape_interval: 10s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'core'
+
+  - job_name: 'core-log-aggregator'
+    static_configs:
+      - targets: ['log-aggregator:8081']
+    scrape_interval: 10s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'core'
+
+  - job_name: 'core-tracing-engine'
+    static_configs:
+      - targets: ['tracing-engine:8082']
+    scrape_interval: 10s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'core'
+
+  - job_name: 'core-alerting-ml'
+    static_configs:
+      - targets: ['alerting-ml:8083']
+    scrape_interval: 10s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'core'
+
+  - job_name: 'core-sla-monitor'
+    static_configs:
+      - targets: ['sla-monitor:8084']
+    scrape_interval: 10s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'core'
+
+  - job_name: 'core-incident-manager'
+    static_configs:
+      - targets: ['incident-manager:8085']
+    scrape_interval: 10s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'core'
+
+  # === REGIONAL SERVICES ===
+  - job_name: 'regional-metrics-us'
+    static_configs:
+      - targets: ['regional-metrics-us:9000']
+    scrape_interval: 15s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'regional'
+      - target_label: region
+        replacement: 'us-east-1'
+
+  - job_name: 'regional-metrics-eu'
+    static_configs:
+      - targets: ['regional-metrics-eu:9000']
+    scrape_interval: 15s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'regional'
+      - target_label: region
+        replacement: 'eu-west-1'
+
+  - job_name: 'regional-metrics-asia'
+    static_configs:
+      - targets: ['regional-metrics-asia:9000']
+    scrape_interval: 15s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'regional'
+      - target_label: region
+        replacement: 'ap-southeast-1'
+
+  # === ML COMPONENTS ===
+  - job_name: 'ml-anomaly-detector'
+    static_configs:
+      - targets: ['anomaly-detector:9003']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'ml'
+
+  - job_name: 'ml-pattern-analyzer'
+    static_configs:
+      - targets: ['pattern-analyzer:9004']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'ml'
+
+  - job_name: 'ml-predictive-models'
+    static_configs:
+      - targets: ['predictive-models:9005']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: service_type
+        replacement: 'ml'
+
+  # === INFRASTRUCTURE MONITORING ===
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 15s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    scrape_interval: 15s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  - job_name: 'redis-exporter'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 15s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  - job_name: 'elasticsearch-exporter'
+    static_configs:
+      - targets: ['elasticsearch-exporter:9114']
+    scrape_interval: 15s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  # === DISTRIBUTED TRACING ===
+  - job_name: 'jaeger-collector'
+    static_configs:
+      - targets: ['jaeger:14269']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  # === TIME SERIES DATABASE ===
+  - job_name: 'influxdb'
+    static_configs:
+      - targets: ['influxdb:8086']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+# Remote write configuration for long-term storage
+remote_write:
+  - url: "http://influxdb:8086/api/v1/prom/write?db=monitoring"
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: '.*'
+        target_label: remote_write_time
+        replacement: '2023-01-01'
+
+# Storage configuration
+storage:
+  tsdb:
+    retention.time: 30d
+    retention.size: 50GB

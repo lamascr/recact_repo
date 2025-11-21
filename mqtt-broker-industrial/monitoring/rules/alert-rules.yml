@@ -1,0 +1,404 @@
+# Prometheus Alert Rules for MQTT Broker Industrial
+# Advanced alerting for production environments
+
+groups:
+  # =====================================================
+  # MQTT Broker Cluster Health Alerts
+  # =====================================================
+  - name: mqtt_broker_cluster
+    rules:
+      # Broker is down
+      - alert: MQTTBrokerDown
+        expr: up{job=~"mqtt-broker-.*"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          component: mqtt-broker
+          team: infrastructure
+        annotations:
+          summary: "MQTT Broker {{ $labels.instance }} is down"
+          description: "MQTT Broker {{ $labels.instance }} has been down for more than 30 seconds."
+          runbook_url: "https://wiki.company.com/runbooks/mqtt-broker-down"
+
+      # High memory usage on broker
+      - alert: MQTTBrokerHighMemory
+        expr: mqtt_broker_memory_usage_bytes / mqtt_broker_memory_total_bytes > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          component: mqtt-broker
+          team: infrastructure
+        annotations:
+          summary: "High memory usage on MQTT Broker {{ $labels.instance }}"
+          description: "MQTT Broker {{ $labels.instance }} memory usage is above 85% for more than 5 minutes."
+
+      # High CPU usage on broker
+      - alert: MQTTBrokerHighCPU
+        expr: mqtt_broker_cpu_usage_percent > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: mqtt-broker
+          team: infrastructure
+        annotations:
+          summary: "High CPU usage on MQTT Broker {{ $labels.instance }}"
+          description: "MQTT Broker {{ $labels.instance }} CPU usage is above 80% for more than 5 minutes."
+
+      # Broker connection limit exceeded
+      - alert: MQTTBrokerConnectionLimitExceeded
+        expr: mqtt_connections_total / mqtt_max_connections > 0.9
+        for: 2m
+        labels:
+          severity: critical
+          component: mqtt-broker
+          team: infrastructure
+        annotations:
+          summary: "Connection limit exceeded on {{ $labels.instance }}"
+          description: "MQTT Broker {{ $labels.instance }} has exceeded 90% of its connection limit."
+
+  # =====================================================
+  # MQTT Message Performance Alerts
+  # =====================================================
+  - name: mqtt_performance
+    rules:
+      # High message rate drop
+      - alert: MQTTMessageRateDrop
+        expr: rate(mqtt_messages_received_total[5m]) < (rate(mqtt_messages_received_total[1h]) * 0.7)
+        for: 3m
+        labels:
+          severity: warning
+          component: mqtt-performance
+          team: operations
+        annotations:
+          summary: "Significant drop in MQTT message rate"
+          description: "Message rate has dropped by more than 30% compared to 1-hour average."
+
+      # High message queue backlog
+      - alert: MQTTMessageQueueBacklog
+        expr: mqtt_messages_queued_total > 1000
+        for: 2m
+        labels:
+          severity: warning
+          component: mqtt-performance
+          team: operations
+        annotations:
+          summary: "Message queue backlog on {{ $labels.instance }}"
+          description: "MQTT Broker {{ $labels.instance }} has more than 1000 queued messages."
+
+      # High message drop rate
+      - alert: MQTTHighMessageDropRate
+        expr: rate(mqtt_messages_dropped_total[5m]) > 10
+        for: 1m
+        labels:
+          severity: critical
+          component: mqtt-performance
+          team: operations
+        annotations:
+          summary: "High message drop rate on {{ $labels.instance }}"
+          description: "MQTT Broker {{ $labels.instance }} is dropping more than 10 messages per second."
+
+      # QoS delivery failures
+      - alert: MQTTQoSDeliveryFailures
+        expr: rate(mqtt_qos_delivery_failures_total[5m]) > 5
+        for: 2m
+        labels:
+          severity: warning
+          component: mqtt-performance
+          team: operations
+        annotations:
+          summary: "High QoS delivery failure rate"
+          description: "QoS delivery failure rate is above 5 failures per second."
+
+  # =====================================================
+  # IoT Device Connectivity Alerts
+  # =====================================================
+  - name: iot_device_connectivity
+    rules:
+      # High device disconnection rate
+      - alert: HighDeviceDisconnectionRate
+        expr: rate(iot_device_disconnections_total[5m]) > 50
+        for: 2m
+        labels:
+          severity: warning
+          component: iot-devices
+          team: operations
+        annotations:
+          summary: "High rate of IoT device disconnections"
+          description: "More than 50 IoT devices are disconnecting per second."
+
+      # Device connectivity below threshold
+      - alert: LowDeviceConnectivity
+        expr: (iot_devices_connected_total / iot_devices_total) < 0.95
+        for: 5m
+        labels:
+          severity: critical
+          component: iot-devices
+          team: operations
+        annotations:
+          summary: "IoT device connectivity below 95%"
+          description: "Only {{ $value | humanizePercentage }} of IoT devices are connected."
+
+      # Critical device offline
+      - alert: CriticalDeviceOffline
+        expr: iot_critical_device_offline == 1
+        for: 0s
+        labels:
+          severity: critical
+          component: iot-devices
+          team: operations
+        annotations:
+          summary: "Critical IoT device is offline"
+          description: "Critical IoT device {{ $labels.device_id }} is offline and needs immediate attention."
+
+  # =====================================================
+  # Inventory Integration Alerts
+  # =====================================================
+  - name: inventory_integration
+    rules:
+      # Inventory sync failures
+      - alert: InventorySyncFailures
+        expr: rate(inventory_sync_failures_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          component: inventory
+          team: inventory
+        annotations:
+          summary: "Inventory synchronization failures detected"
+          description: "Inventory synchronization has failed {{ $value }} times in the last 5 minutes."
+
+      # High inventory sync latency
+      - alert: HighInventorySyncLatency
+        expr: inventory_sync_latency_seconds > 30
+        for: 2m
+        labels:
+          severity: warning
+          component: inventory
+          team: inventory
+        annotations:
+          summary: "High inventory synchronization latency"
+          description: "Inventory synchronization latency is above 30 seconds."
+
+      # Stock level critical alerts
+      - alert: CriticalStockLevel
+        expr: inventory_stock_level <= inventory_stock_min_level
+        for: 0s
+        labels:
+          severity: critical
+          component: inventory
+          team: inventory
+        annotations:
+          summary: "Critical stock level for {{ $labels.product_id }}"
+          description: "Stock level for product {{ $labels.product_id }} at location {{ $labels.location }} is at or below minimum level."
+
+      # Automatic reorder failures
+      - alert: AutomaticReorderFailures
+        expr: rate(automatic_reorder_failures_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          component: inventory
+          team: inventory
+        annotations:
+          summary: "Automatic reorder system failures"
+          description: "Automatic reordering has failed {{ $value }} times in the last 5 minutes."
+
+  # =====================================================
+  # Equipment and Maintenance Alerts
+  # =====================================================
+  - name: equipment_maintenance
+    rules:
+      # Equipment malfunction
+      - alert: EquipmentMalfunction
+        expr: equipment_status == 1
+        for: 0s
+        labels:
+          severity: critical
+          component: equipment
+          team: maintenance
+        annotations:
+          summary: "Equipment malfunction detected"
+          description: "Equipment {{ $labels.equipment_id }} has malfunctioned and requires immediate attention."
+
+      # Maintenance required
+      - alert: MaintenanceRequired
+        expr: equipment_maintenance_required == 1
+        for: 0s
+        labels:
+          severity: warning
+          component: equipment
+          team: maintenance
+        annotations:
+          summary: "Maintenance required for {{ $labels.equipment_id }}"
+          description: "Equipment {{ $labels.equipment_id }} requires scheduled maintenance."
+
+      # Predictive maintenance alert
+      - alert: PredictiveMaintenanceAlert
+        expr: equipment_predictive_failure_score > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          component: equipment
+          team: maintenance
+        annotations:
+          summary: "Predictive maintenance alert for {{ $labels.equipment_id }}"
+          description: "Equipment {{ $labels.equipment_id }} has a high probability of failure ({{ $value | humanizePercentage }})."
+
+  # =====================================================
+  # Infrastructure Alerts
+  # =====================================================
+  - name: infrastructure
+    rules:
+      # High Redis memory usage
+      - alert: RedisHighMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          component: redis
+          team: infrastructure
+        annotations:
+          summary: "High Redis memory usage"
+          description: "Redis memory usage is above 85%."
+
+      # High database connection pool usage
+      - alert: HighDBConnectionPoolUsage
+        expr: database_connections_active / database_connections_max > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+          team: infrastructure
+        annotations:
+          summary: "High database connection pool usage"
+          description: "Database connection pool usage is above 80%."
+
+      # Load balancer health check failures
+      - alert: LoadBalancerHealthCheckFailure
+        expr: haproxy_backend_check_status == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: load-balancer
+          team: infrastructure
+        annotations:
+          summary: "Load balancer health check failure"
+          description: "HAProxy backend {{ $labels.backend }} health check is failing."
+
+  # =====================================================
+  # Security Alerts
+  # =====================================================
+  - name: security
+    rules:
+      # Authentication failures
+      - alert: HighAuthenticationFailures
+        expr: rate(mqtt_authentication_failures_total[5m]) > 100
+        for: 1m
+        labels:
+          severity: warning
+          component: security
+          team: security
+        annotations:
+          summary: "High rate of MQTT authentication failures"
+          description: "More than 100 authentication failures per second detected."
+
+      # Unauthorized connection attempts
+      - alert: UnauthorizedConnectionAttempts
+        expr: rate(mqtt_unauthorized_connections_total[5m]) > 50
+        for: 1m
+        labels:
+          severity: critical
+          component: security
+          team: security
+        annotations:
+          summary: "Unauthorized MQTT connection attempts"
+          description: "More than 50 unauthorized connection attempts per second detected."
+
+      # Certificate expiration warnings
+      - alert: CertificateExpiringSoon
+        expr: (ssl_certificate_expiry_timestamp - time()) / 86400 < 30
+        for: 1h
+        labels:
+          severity: warning
+          component: security
+          team: security
+        annotations:
+          summary: "SSL certificate expiring soon"
+          description: "SSL certificate {{ $labels.certificate }} will expire in {{ $value | humanizeDuration }}."
+
+  # =====================================================
+  # Business Logic Alerts
+  # =====================================================
+  - name: business_logic
+    rules:
+      # Critical production line stoppage
+      - alert: ProductionLineStopped
+        expr: production_line_status == 0
+        for: 0s
+        labels:
+          severity: critical
+          component: production
+          team: operations
+        annotations:
+          summary: "Production line {{ $labels.line_id }} stopped"
+          description: "Production line {{ $labels.line_id }} has stopped and requires immediate attention."
+
+      # Supply chain disruption
+      - alert: SupplyChainDisruption
+        expr: supply_chain_status == 1
+        for: 5m
+        labels:
+          severity: critical
+          component: supply-chain
+          team: logistics
+        annotations:
+          summary: "Supply chain disruption detected"
+          description: "Supply chain disruption affecting product {{ $labels.product_id }}."
+
+      # Performance SLA breach
+      - alert: PerformanceSLABreach
+        expr: service_response_time_p95 > service_sla_threshold
+        for: 10m
+        labels:
+          severity: warning
+          component: performance
+          team: operations
+        annotations:
+          summary: "Performance SLA breach"
+          description: "Service {{ $labels.service }} response time P95 ({{ $value }}s) exceeds SLA threshold."
+
+  # =====================================================
+  # Recording Rules for Performance
+  # =====================================================
+  - name: recording_rules
+    rules:
+      # Connection rate recording
+      - record: mqtt:connection_rate:5m
+        expr: rate(mqtt_connections_total[5m])
+
+      # Message throughput recording
+      - record: mqtt:message_throughput:5m
+        expr: rate(mqtt_messages_total[5m])
+
+      # Memory usage percentage
+      - record: mqtt:memory_usage_percent
+        expr: mqtt_broker_memory_usage_bytes / mqtt_broker_memory_total_bytes * 100
+
+      # Device connectivity percentage
+      - record: iot:device_connectivity_percent
+        expr: (iot_devices_connected_total / iot_devices_total) * 100
+
+      # Inventory sync success rate
+      - record: inventory:sync_success_rate:5m
+        expr: rate(inventory_sync_total[5m]) / (rate(inventory_sync_total[5m]) + rate(inventory_sync_failures_total[5m]))
+
+      # Error rate calculation
+      - record: mqtt:error_rate:5m
+        expr: rate(mqtt_error_total[5m]) / rate(mqtt_total[5m]) * 100
+
+      # Latency percentile calculations
+      - record: mqtt:latency_p95:5m
+        expr: quantile_over_time(0.95, mqtt_message_latency_seconds[5m])
+
+      - record: mqtt:latency_p99:5m
+        expr: quantile_over_time(0.99, mqtt_message_latency_seconds[5m])

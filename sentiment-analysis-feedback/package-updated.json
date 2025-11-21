@@ -1,0 +1,108 @@
+{
+  "name": "sentiment-analysis-feedback",
+  "version": "1.0.0",
+  "description": "Sistema avanzado de análisis de sentimientos para feedback multiidioma",
+  "type": "module",
+  "main": "src/main.tsx",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:watch": "vitest --watch",
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint src --ext ts,tsx --fix",
+    "type-check": "tsc --noEmit",
+    "migrate": "node scripts/migrate.js",
+    "setup": "node setup.js",
+    "deploy": "npm run build && npm run deploy:functions",
+    "deploy:functions": "supabase functions deploy --project-ref $SUPABASE_PROJECT_REF",
+    "functions:logs": "supabase functions logs",
+    "functions:serve": "supabase functions serve",
+    "db:push": "supabase db push",
+    "db:reset": "supabase db reset",
+    "db:studio": "supabase studio",
+    "clean": "rm -rf dist node_modules",
+    "reinstall": "npm run clean && npm install",
+    "docs:build": "typedoc src --out docs/api",
+    "security:audit": "npm audit",
+    "security:fix": "npm audit fix"
+  },
+  "keywords": [
+    "sentiment-analysis",
+    "nlp",
+    "feedback",
+    "multilanguage",
+    "ai",
+    "transformers",
+    "react",
+    "supabase",
+    "typescript"
+  ],
+  "author": {
+    "name": "SentimentAI Pro Team",
+    "email": "support@sentimentai.com",
+    "url": "https://sentimentai.com"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/company/sentiment-analysis-feedback.git"
+  },
+  "bugs": {
+    "url": "https://github.com/company/sentiment-analysis-feedback/issues"
+  },
+  "homepage": "https://github.com/company/sentiment-analysis-feedback#readme",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "@tensorflow/tfjs": "^4.20.0",
+    "@tensorflow/tfjs-node": "^4.20.0",
+    "@transformers-js/xlm-roberta": "^0.6.2",
+    "chart.js": "^4.4.3",
+    "date-fns": "^3.6.0",
+    "lucide-react": "^0.446.0",
+    "react": "^18.3.1",
+    "react-chartjs-2": "^5.2.0",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.12.7",
+    "uuid": "^10.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.4",
+    "@types/react": "^18.3.10",
+    "@types/react-dom": "^18.3.0",
+    "@types/uuid": "^10.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.8.0",
+    "@typescript-eslint/parser": "^8.8.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.12.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.12",
+    "jsdom": "^25.0.1",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "typescript": "^5.6.2",
+    "vite": "^5.4.8",
+    "vitest": "^2.1.2"
+  }
+}

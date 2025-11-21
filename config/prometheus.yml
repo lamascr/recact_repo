@@ -1,0 +1,30 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+  
+  - job_name: 'postgres-primary'
+    static_configs:
+      - targets: ['primary:5432']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+  
+  - job_name: 'postgres-replicas'
+    static_configs:
+      - targets: ['replica_us_east:5432', 'replica_eu_west:5432', 'replica_asia_pacific:5432']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+  
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['proxy:80']
+    metrics_path: '/nginx_status'
+    scrape_interval: 30s

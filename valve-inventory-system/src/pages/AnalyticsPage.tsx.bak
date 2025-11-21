@@ -1,0 +1,950 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { 
+  BarChart3, TrendingUp, TrendingDown, Activity, AlertTriangle,
+  Brain, Target, Clock, Zap, DollarSign, Package, Filter,
+  Calendar, Download, RefreshCw, Settings, Eye, Users,
+  ArrowUp, ArrowDown, AlertCircle, CheckCircle, XCircle,
+  LineChart, PieChart, AreaChart, MapPin, Truck, Bell
+} from 'lucide-react';
+
+// Interfaces para datos de analytics
+interface AnalyticsData {
+  totalRevenue: number;
+  totalOrders: number;
+  avgOrderValue: number;
+  stockTurnover: number;
+  demandForecast: Array<{
+    date: string;
+    predicted: number;
+    confidence: number;
+    actual?: number;
+  }>;
+  seasonalityData: Array<{
+    month: string;
+    value: number;
+    trend: number;
+  }>;
+  userBehavior: {
+    avgSessionDuration: number;
+    bounceRate: number;
+    conversionRate: number;
+    topPages: Array<{ page: string; visits: number; avgTime: number }>;
+  };
+  profitability: {
+    grossMargin: number;
+    netMargin: number;
+    topProducts: Array<{
+      id: string;
+      name: string;
+      margin: number;
+      revenue: number;
+      roi: number;
+    }>;
+  };
+  inventoryOptimization: {
+    stockLevel: number;
+    reorderPoint: number;
+    maxStock: number;
+    holdingCost: number;
+    shortageCost: number;
+  };
+  mlRecommendations: Array<{
+    type: 'purchase' | 'pricing' | 'inventory' | 'supplier';
+    product: string;
+    recommendation: string;
+    impact: number;
+    confidence: number;
+  }>;
+  realTimeMetrics: {
+    currentVisitors: number;
+    todayOrders: number;
+    systemUptime: number;
+    responseTime: number;
+  };
+}
+
+interface ChartDataPoint {
+  name: string;
+  value: number;
+  date?: string;
+  trend?: number;
+}
+
+export default function AnalyticsPage() {
+  const [analyticsData, setAnalyticsData] = useState<AnalyticsData>({
+    totalRevenue: 2456789,
+    totalOrders: 1834,
+    avgOrderValue: 1339,
+    stockTurnover: 6.8,
+    demandForecast: [],
+    seasonalityData: [],
+    userBehavior: {
+      avgSessionDuration: 285,
+      bounceRate: 23.4,
+      conversionRate: 8.7,
+      topPages: []
+    },
+    profitability: {
+      grossMargin: 34.2,
+      netMargin: 18.9,
+      topProducts: []
+    },
+    inventoryOptimization: {
+      stockLevel: 75,
+      reorderPoint: 25,
+      maxStock: 100,
+      holdingCost: 12500,
+      shortageCost: 8500
+    },
+    mlRecommendations: [],
+    realTimeMetrics: {
+      currentVisitors: 47,
+      todayOrders: 23,
+      systemUptime: 99.8,
+      responseTime: 145
+    }
+  });
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'forecasting' | 'profitability' | 'optimization' | 'recommendations'>('overview');
+  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
+  const [loading, setLoading] = useState(true);
+  const [isRealTimeEnabled, setIsRealTimeEnabled] = useState(false);
+
+  useEffect(() => {
+    fetchAnalyticsData();
+    if (isRealTimeEnabled) {
+      const interval = setInterval(fetchRealTimeMetrics, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [timeRange, isRealTimeEnabled]);
+
+  const fetchAnalyticsData = async () => {
+    setLoading(true);
+    try {
+      // Simular datos de ML y analytics
+      const mockForecast = generateDemandForecast();
+      const mockSeasonality = generateSeasonalityData();
+      const mockUserBehavior = generateUserBehaviorData();
+      const mockProfitability = generateProfitabilityData();
+      const mockRecommendations = generateMLRecommendations();
+
+      setAnalyticsData(prev => ({
+        ...prev,
+        demandForecast: mockForecast,
+        seasonalityData: mockSeasonality,
+        userBehavior: mockUserBehavior,
+        profitability: mockProfitability,
+        mlRecommendations: mockRecommendations
+      }));
+
+      // Fetch real data from Supabase (mocked for demo)
+      await fetchRealData();
+    } catch (error) {
+      console.error('Error fetching analytics:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchRealData = async () => {
+    try {
+      // Fetch inventory data
+      const { data: stockData } = await supabase
+        .from('inventory_stock')
+        .select(`
+          *,
+          products(name, sku, unit_cost),
+          stock_locations(name)
+        `);
+
+      // Fetch products for profitability analysis
+      const { data: productsData } = await supabase
+        .from('valve_products')
+        .select(`
+          *,
+          valve_categories(name),
+          inventory_stock(quantity, unit_cost)
+        `);
+
+      // Fetch alerts for optimization insights
+      const { data: alertsData } = await supabase
+        .from('stock_alerts')
+        .select('*')
+        .eq('is_active', true);
+
+      console.log('Real data fetched:', { stockData, productsData, alertsData });
+    } catch (error) {
+      console.error('Error fetching real data:', error);
+    }
+  };
+
+  const fetchRealTimeMetrics = () => {
+    setAnalyticsData(prev => ({
+      ...prev,
+      realTimeMetrics: {
+        currentVisitors: Math.floor(Math.random() * 100) + 20,
+        todayOrders: prev.realTimeMetrics.todayOrders + Math.floor(Math.random() * 3),
+        systemUptime: 99.5 + Math.random() * 0.5,
+        responseTime: 120 + Math.random() * 50
+      }
+    }));
+  };
+
+  // Generadores de datos mock para ML
+  const generateDemandForecast = (): AnalyticsData['demandForecast'] => {
+    const forecast = [];
+    const baseDate = new Date();
+    for (let i = 0; i < 30; i++) {
+      const date = new Date(baseDate);
+      date.setDate(date.getDate() + i);
+      
+      const seasonalFactor = 1 + 0.3 * Math.sin((i / 365) * 2 * Math.PI);
+      const trendFactor = 1 + (i * 0.001);
+      const noiseFactor = 0.9 + Math.random() * 0.2;
+      
+      const predicted = Math.floor(50 * seasonalFactor * trendFactor * noiseFactor);
+      const confidence = 0.85 + Math.random() * 0.1;
+      
+      forecast.push({
+        date: date.toISOString().split('T')[0],
+        predicted,
+        confidence,
+        actual: i < 7 ? Math.floor(predicted * (0.8 + Math.random() * 0.4)) : undefined
+      });
+    }
+    return forecast;
+  };
+
+  const generateSeasonalityData = (): AnalyticsData['seasonalityData'] => {
+    const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    return months.map((month, index) => {
+      const seasonalPattern = [0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.1, 1.0, 0.9, 1.0, 1.2, 1.3];
+      const value = Math.floor(150000 * seasonalPattern[index]);
+      const trend = (Math.random() - 0.5) * 0.1;
+      return { month, value, trend };
+    });
+  };
+
+  const generateUserBehaviorData = (): AnalyticsData['userBehavior'] => {
+    return {
+      avgSessionDuration: 180 + Math.random() * 120,
+      bounceRate: 20 + Math.random() * 10,
+      conversionRate: 5 + Math.random() * 10,
+      topPages: [
+        { page: '/inventory', visits: 1250, avgTime: 245 },
+        { page: '/dashboard', visits: 980, avgTime: 320 },
+        { page: '/categories', visits: 720, avgTime: 180 },
+        { page: '/reports', visits: 450, avgTime: 380 },
+        { page: '/settings', visits: 230, avgTime: 150 }
+      ]
+    };
+  };
+
+  const generateProfitabilityData = (): AnalyticsData['profitability'] => {
+    return {
+      grossMargin: 30 + Math.random() * 10,
+      netMargin: 15 + Math.random() * 10,
+      topProducts: [
+        { id: '1', name: 'Válvula Esfera 2"', margin: 42.5, revenue: 125000, roi: 28.3 },
+        { id: '2', name: 'Válvula Compuerta 3"', margin: 38.7, revenue: 98000, roi: 24.1 },
+        { id: '3', name: 'Válvula Mariposa 4"', margin: 35.2, revenue: 87000, roi: 22.8 },
+        { id: '4', name: 'Válvula Retención 1.5"', margin: 41.3, revenue: 76000, roi: 26.7 },
+        { id: '5', name: 'Válvula Globo 2.5"', margin: 33.9, revenue: 65000, roi: 20.5 }
+      ]
+    };
+  };
+
+  const generateMLRecommendations = (): AnalyticsData['mlRecommendations'] => {
+    return [
+      {
+        type: 'purchase',
+        product: 'Válvula Esfera 2"',
+        recommendation: 'Aumentar stock en 25% debido a alta demanda proyectada',
+        impact: 15000,
+        confidence: 0.92
+      },
+      {
+        type: 'pricing',
+        product: 'Válvula Compuerta 3"',
+        recommendation: 'Incrementar precio 8% basado en análisis de elasticidad',
+        impact: 7800,
+        confidence: 0.87
+      },
+      {
+        type: 'inventory',
+        product: 'Válvula Mariposa 4"',
+        recommendation: 'Reducir punto de reorden de 20 a 15 unidades',
+        impact: 3200,
+        confidence: 0.94
+      },
+      {
+        type: 'supplier',
+        product: 'Proveedor ABC',
+        recommendation: 'Diversificar suministro - riesgo alto en proveedor actual',
+        impact: 12000,
+        confidence: 0.78
+      },
+      {
+        type: 'purchase',
+        product: 'Válvula Retención 1.5"',
+        recommendation: 'Proveedor alternativo ofrece 12% descuento',
+        impact: 9100,
+        confidence: 0.95
+      }
+    ];
+  };
+
+  const runMLPrediction = async () => {
+    setLoading(true);
+    try {
+      // Simular llamada a edge function de ML
+      console.log('Ejecutando predicción ML...');
+      
+      // Simular procesamiento de ML
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const updatedRecommendations = generateMLRecommendations();
+      const updatedForecast = generateDemandForecast();
+      
+      setAnalyticsData(prev => ({
+        ...prev,
+        mlRecommendations: updatedRecommendations,
+        demandForecast: updatedForecast
+      }));
+      
+      console.log('Predicción ML completada');
+    } catch (error) {
+      console.error('Error en predicción ML:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const exportReport = (format: 'pdf' | 'csv' | 'excel') => {
+    console.log(`Exportando reporte en formato ${format}...`);
+    // Implementar lógica de exportación
+  };
+
+  const getConfidenceColor = (confidence: number) => {
+    if (confidence >= 0.9) return 'text-green-600';
+    if (confidence >= 0.8) return 'text-yellow-600';
+    return 'text-red-600';
+  };
+
+  const getRecommendationIcon = (type: string) => {
+    switch (type) {
+      case 'purchase': return <Package className="h-4 w-4" />;
+      case 'pricing': return <DollarSign className="h-4 w-4" />;
+      case 'inventory': return <Package className="h-4 w-4" />;
+      case 'supplier': return <Truck className="h-4 w-4" />;
+      default: return <AlertCircle className="h-4 w-4" />;
+    }
+  };
+
+  if (loading && analyticsData.demandForecast.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-600 mx-auto mb-4"></div>
+          <div className="flex items-center justify-center space-x-2 mb-2">
+            <Brain className="h-6 w-6 text-blue-600 animate-pulse" />
+            <h2 className="text-xl font-semibold text-gray-900">Analizando con ML</h2>
+          </div>
+          <p className="text-gray-600">Procesando datos y ejecutando algoritmos predictivos...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 bg-gray-50 min-h-screen">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2 flex items-center">
+              <Brain className="h-8 w-8 mr-3 text-blue-600" />
+              Analytics Predictivo con ML
+            </h1>
+            <p className="text-gray-600">
+              Análisis avanzado y predicciones de demanda con Machine Learning
+            </p>
+          </div>
+          <div className="flex items-center space-x-4">
+            <select 
+              value={timeRange} 
+              onChange={(e) => setTimeRange(e.target.value as any)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="7d">Últimos 7 días</option>
+              <option value="30d">Últimos 30 días</option>
+              <option value="90d">Últimos 90 días</option>
+              <option value="1y">Último año</option>
+            </select>
+            <button
+              onClick={() => setIsRealTimeEnabled(!isRealTimeEnabled)}
+              className={`px-4 py-2 rounded-lg border transition-colors ${
+                isRealTimeEnabled 
+                  ? 'bg-green-600 text-white border-green-600' 
+                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+              }`}
+            >
+              <Zap className="h-4 w-4 mr-2 inline" />
+              Tiempo Real
+            </button>
+            <button
+              onClick={runMLPrediction}
+              disabled={loading}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center"
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              Ejecutar ML
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Real-Time Metrics Bar */}
+      {isRealTimeEnabled && (
+        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-6">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium">{analyticsData.realTimeMetrics.currentVisitors} usuarios activos</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Activity className="h-4 w-4" />
+                <span className="text-sm font-medium">{analyticsData.realTimeMetrics.todayOrders} pedidos hoy</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <TrendingUp className="h-4 w-4" />
+                <span className="text-sm font-medium">{analyticsData.realTimeMetrics.systemUptime.toFixed(1)}% uptime</span>
+              </div>
+            </div>
+            <div className="text-sm font-mono">
+              {analyticsData.realTimeMetrics.responseTime.toFixed(0)}ms response time
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Ingresos Totales</p>
+              <p className="text-3xl font-bold text-green-600">
+                ${analyticsData.totalRevenue.toLocaleString()}
+              </p>
+              <div className="flex items-center mt-1">
+                <ArrowUp className="h-4 w-4 text-green-500 mr-1" />
+                <span className="text-sm text-green-500">+12.5% vs mes anterior</span>
+              </div>
+            </div>
+            <div className="p-3 rounded-full bg-green-50">
+              <DollarSign className="h-8 w-8 text-green-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Pedidos Totales</p>
+              <p className="text-3xl font-bold text-blue-600">
+                {analyticsData.totalOrders.toLocaleString()}
+              </p>
+              <div className="flex items-center mt-1">
+                <ArrowUp className="h-4 w-4 text-green-500 mr-1" />
+                <span className="text-sm text-green-500">+8.3% vs mes anterior</span>
+              </div>
+            </div>
+            <div className="p-3 rounded-full bg-blue-50">
+              <Package className="h-8 w-8 text-blue-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Valor Promedio</p>
+              <p className="text-3xl font-bold text-purple-600">
+                ${analyticsData.avgOrderValue.toLocaleString()}
+              </p>
+              <div className="flex items-center mt-1">
+                <ArrowUp className="h-4 w-4 text-green-500 mr-1" />
+                <span className="text-sm text-green-500">+5.7% vs mes anterior</span>
+              </div>
+            </div>
+            <div className="p-3 rounded-full bg-purple-50">
+              <Target className="h-8 w-8 text-purple-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Rotación Stock</p>
+              <p className="text-3xl font-bold text-orange-600">
+                {analyticsData.stockTurnover.toFixed(1)}x
+              </p>
+              <div className="flex items-center mt-1">
+                <ArrowUp className="h-4 w-4 text-green-500 mr-1" />
+                <span className="text-sm text-green-500">+2.1% vs mes anterior</span>
+              </div>
+            </div>
+            <div className="p-3 rounded-full bg-orange-50">
+              <Activity className="h-8 w-8 text-orange-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="bg-white rounded-lg shadow mb-6">
+        <div className="border-b border-gray-200">
+          <nav className="flex space-x-8 px-6">
+            {[
+              { id: 'overview', label: 'Vista General', icon: BarChart3 },
+              { id: 'forecasting', label: 'Predicciones ML', icon: Brain },
+              { id: 'profitability', label: 'Rentabilidad', icon: DollarSign },
+              { id: 'optimization', label: 'Optimización', icon: TrendingUp },
+              { id: 'recommendations', label: 'Recomendaciones', icon: Target }
+            ].map(tab => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`py-4 px-2 border-b-2 font-medium text-sm flex items-center space-x-2 transition-colors ${
+                    activeTab === tab.id
+                      ? 'border-blue-500 text-blue-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="p-6">
+          {/* Overview Tab */}
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              {/* Seasonality Chart */}
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                  <Calendar className="h-5 w-5 mr-2" />
+                  Análisis de Estacionalidad
+                </h3>
+                <div className="grid grid-cols-12 gap-2">
+                  {analyticsData.seasonalityData.map((month, index) => (
+                    <div key={month.month} className="text-center">
+                      <div className="relative h-32 bg-gray-200 rounded-t flex items-end justify-center">
+                        <div 
+                          className="bg-blue-500 rounded-t w-8 transition-all duration-1000"
+                          style={{ 
+                            height: `${(month.value / 200000) * 100}%`,
+                            animationDelay: `${index * 100}ms`
+                          }}
+                        ></div>
+                      </div>
+                      <div className="mt-2 text-xs font-medium text-gray-700">{month.month}</div>
+                      <div className="text-xs text-gray-500">
+                        ${(month.value / 1000).toFixed(0)}k
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* User Behavior */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-gray-50 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Comportamiento de Usuario</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Duración Promedio de Sesión</span>
+                      <span className="text-sm font-medium">{Math.floor(analyticsData.userBehavior.avgSessionDuration / 60)}m {analyticsData.userBehavior.avgSessionDuration % 60}s</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Tasa de Rebote</span>
+                      <span className="text-sm font-medium">{analyticsData.userBehavior.bounceRate.toFixed(1)}%</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Tasa de Conversión</span>
+                      <span className="text-sm font-medium text-green-600">{analyticsData.userBehavior.conversionRate.toFixed(1)}%</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Páginas Más Visitadas</h3>
+                  <div className="space-y-3">
+                    {analyticsData.userBehavior.topPages.map((page, index) => (
+                      <div key={page.page} className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center text-xs font-medium text-blue-600">
+                            {index + 1}
+                          </div>
+                          <span className="text-sm font-medium text-gray-900">{page.page}</span>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm font-medium text-gray-900">{page.visits} visitas</div>
+                          <div className="text-xs text-gray-500">{Math.floor(page.avgTime / 60)}m {page.avgTime % 60}s</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Forecasting Tab */}
+          {activeTab === 'forecasting' && (
+            <div className="space-y-6">
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                  <Brain className="h-5 w-5 mr-2 text-blue-600" />
+                  Predicción de Demanda (Próximos 30 días)
+                </h3>
+                <div className="space-y-4">
+                  {analyticsData.demandForecast.slice(0, 10).map((forecast, index) => (
+                    <div key={forecast.date} className="flex items-center justify-between p-3 bg-white rounded-lg border">
+                      <div className="flex items-center space-x-4">
+                        <div className="text-sm font-medium text-gray-900">
+                          {new Date(forecast.date).toLocaleDateString('es-ES', { 
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric'
+                          })}
+                        </div>
+                        <div className="text-sm text-gray-600">
+                          Demanda estimada: {forecast.predicted} unidades
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <span className={`text-sm font-medium ${getConfidenceColor(forecast.confidence)}`}>
+                          {(forecast.confidence * 100).toFixed(0)}% confianza
+                        </span>
+                        {forecast.actual && (
+                          <div className="text-sm text-gray-600">
+                            Real: {forecast.actual}
+                          </div>
+                        )}
+                        <div className={`px-2 py-1 rounded text-xs font-medium ${
+                          forecast.confidence >= 0.9 ? 'bg-green-100 text-green-800' :
+                          forecast.confidence >= 0.8 ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {forecast.confidence >= 0.9 ? 'Alta' : 
+                           forecast.confidence >= 0.8 ? 'Media' : 'Baja'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* ML Models Info */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <h4 className="font-medium text-blue-900 mb-2">Regresión Lineal</h4>
+                  <p className="text-sm text-blue-700 mb-2">Tendencia a largo plazo</p>
+                  <div className="text-xs text-blue-600">Precisión: 89.2%</div>
+                </div>
+                <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                  <h4 className="font-medium text-purple-900 mb-2">ARIMA</h4>
+                  <p className="text-sm text-purple-700 mb-2">Predicción temporal</p>
+                  <div className="text-xs text-purple-600">Precisión: 92.1%</div>
+                </div>
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                  <h4 className="font-medium text-green-900 mb-2">Redes Neuronales</h4>
+                  <p className="text-sm text-green-700 mb-2">Patrones complejos</p>
+                  <div className="text-xs text-green-600">Precisión: 94.7%</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Profitability Tab */}
+          {activeTab === 'profitability' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-gray-50 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Márgenes</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Margen Bruto</span>
+                      <span className="text-2xl font-bold text-green-600">
+                        {analyticsData.profitability.grossMargin.toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Margen Neto</span>
+                      <span className="text-2xl font-bold text-blue-600">
+                        {analyticsData.profitability.netMargin.toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Análisis ABC</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-2 bg-green-50 rounded">
+                      <span className="text-sm font-medium text-green-800">Categoría A (Alto valor)</span>
+                      <span className="text-sm font-medium text-green-600">65%</span>
+                    </div>
+                    <div className="flex items-center justify-between p-2 bg-yellow-50 rounded">
+                      <span className="text-sm font-medium text-yellow-800">Categoría B (Medio valor)</span>
+                      <span className="text-sm font-medium text-yellow-600">25%</span>
+                    </div>
+                    <div className="flex items-center justify-between p-2 bg-red-50 rounded">
+                      <span className="text-sm font-medium text-red-800">Categoría C (Bajo valor)</span>
+                      <span className="text-sm font-medium text-red-600">10%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Top Products */}
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Productos Más Rentables</h3>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-white">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Producto</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Margen</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ingresos</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ROI</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {analyticsData.profitability.topProducts.map((product) => (
+                        <tr key={product.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 text-sm font-medium text-gray-900">{product.name}</td>
+                          <td className="px-6 py-4 text-sm text-green-600">{product.margin.toFixed(1)}%</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">${product.revenue.toLocaleString()}</td>
+                          <td className="px-6 py-4 text-sm text-blue-600">{product.roi.toFixed(1)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Optimization Tab */}
+          {activeTab === 'optimization' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-gray-50 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Nivel de Stock</h3>
+                  <div className="text-center">
+                    <div className="relative w-32 h-32 mx-auto">
+                      <svg className="w-32 h-32 transform -rotate-90">
+                        <circle
+                          cx="64"
+                          cy="64"
+                          r="56"
+                          stroke="currentColor"
+                          strokeWidth="8"
+                          fill="transparent"
+                          className="text-gray-200"
+                        />
+                        <circle
+                          cx="64"
+                          cy="64"
+                          r="56"
+                          stroke="currentColor"
+                          strokeWidth="8"
+                          fill="transparent"
+                          strokeDasharray={`${2 * Math.PI * 56}`}
+                          strokeDashoffset={`${2 * Math.PI * 56 * (1 - analyticsData.inventoryOptimization.stockLevel / 100)}`}
+                          className="text-blue-600"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-2xl font-bold text-blue-600">
+                          {analyticsData.inventoryOptimization.stockLevel}%
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-gray-600 mt-2">Stock actual</p>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Puntos de Reorden</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Mínimo</span>
+                      <span className="text-sm font-medium">{analyticsData.inventoryOptimization.reorderPoint}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Máximo</span>
+                      <span className="text-sm font-medium">{analyticsData.inventoryOptimization.maxStock}</span>
+                    </div>
+                    <div className="pt-2 border-t">
+                      <span className="text-xs text-gray-500">Optimizado por ML</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Costos</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Mantenimiento</span>
+                      <span className="text-sm font-medium text-red-600">
+                        ${analyticsData.inventoryOptimization.holdingCost.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Faltante</span>
+                      <span className="text-sm font-medium text-orange-600">
+                        ${analyticsData.inventoryOptimization.shortageCost.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="pt-2 border-t">
+                      <span className="text-xs text-green-600">Optimización: -12% vs anterior</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Optimization Recommendations */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-blue-900 mb-4">Optimizaciones Automáticas</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-white p-4 rounded-lg border">
+                    <div className="flex items-center space-x-2 mb-2">
+                      <CheckCircle className="h-5 w-5 text-green-600" />
+                      <h4 className="font-medium text-gray-900">Stock Optimizado</h4>
+                    </div>
+                    <p className="text-sm text-gray-600">
+                      Se redujeron los costos de mantenimiento en 12% mediante optimización automática del punto de reorden.
+                    </p>
+                  </div>
+                  <div className="bg-white p-4 rounded-lg border">
+                    <div className="flex items-center space-x-2 mb-2">
+                      <TrendingUp className="h-5 w-5 text-blue-600" />
+                      <h4 className="font-medium text-gray-900">Rotación Mejorada</h4>
+                    </div>
+                    <p className="text-sm text-gray-600">
+                      La rotación de inventario se incrementó de 6.2x a 6.8x mediante estrategias de categorización ABC.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Recommendations Tab */}
+          {activeTab === 'recommendations' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-gray-900">Recomendaciones de ML</h3>
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm text-gray-600">Confianza promedio:</span>
+                  <span className="text-sm font-bold text-green-600">89.2%</span>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {analyticsData.mlRecommendations.map((rec, index) => (
+                  <div key={index} className="bg-white border rounded-lg p-6 hover:shadow-md transition-shadow">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-start space-x-4">
+                        <div className={`p-2 rounded-full ${
+                          rec.type === 'purchase' ? 'bg-blue-50 text-blue-600' :
+                          rec.type === 'pricing' ? 'bg-green-50 text-green-600' :
+                          rec.type === 'inventory' ? 'bg-purple-50 text-purple-600' :
+                          'bg-orange-50 text-orange-600'
+                        }`}>
+                          {getRecommendationIcon(rec.type)}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <h4 className="font-medium text-gray-900">{rec.product}</h4>
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                              rec.type === 'purchase' ? 'bg-blue-100 text-blue-800' :
+                              rec.type === 'pricing' ? 'bg-green-100 text-green-800' :
+                              rec.type === 'inventory' ? 'bg-purple-100 text-purple-800' :
+                              'bg-orange-100 text-orange-800'
+                            }`}>
+                              {rec.type === 'purchase' ? 'Compra' :
+                               rec.type === 'pricing' ? 'Precio' :
+                               rec.type === 'inventory' ? 'Inventario' : 'Proveedor'}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-600 mb-3">{rec.recommendation}</p>
+                          <div className="flex items-center space-x-4 text-sm">
+                            <span className="text-green-600 font-medium">
+                              Impacto: +${rec.impact.toLocaleString()}
+                            </span>
+                            <span className={`font-medium ${getConfidenceColor(rec.confidence)}`}>
+                              Confianza: {(rec.confidence * 100).toFixed(0)}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <button className="p-2 text-gray-400 hover:text-green-600 transition-colors">
+                          <CheckCircle className="h-5 w-5" />
+                        </button>
+                        <button className="p-2 text-gray-400 hover:text-red-600 transition-colors">
+                          <XCircle className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Quick Actions */}
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h4 className="font-medium text-gray-900 mb-4">Acciones Rápidas</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <button
+                    onClick={() => exportReport('pdf')}
+                    className="flex items-center justify-center space-x-2 p-3 bg-white border rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span className="text-sm font-medium">Exportar PDF</span>
+                  </button>
+                  <button
+                    onClick={() => exportReport('excel')}
+                    className="flex items-center justify-center space-x-2 p-3 bg-white border rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span className="text-sm font-medium">Exportar Excel</span>
+                  </button>
+                  <button
+                    onClick={() => exportReport('csv')}
+                    className="flex items-center justify-center space-x-2 p-3 bg-white border rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span className="text-sm font-medium">Exportar CSV</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

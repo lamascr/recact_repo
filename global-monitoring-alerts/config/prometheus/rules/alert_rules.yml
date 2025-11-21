@@ -1,0 +1,422 @@
+# Reglas de Alertas Globales - Prometheus
+# Global Monitoring System Alert Rules
+
+groups:
+  # === ALERTAS CRÍTICAS ===
+  - name: critical_alerts
+    rules:
+      # Alerta de downtime crítico
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+          alert_source: prometheus
+        annotations:
+          summary: "Servicio caído detectado"
+          description: "El servicio {{ $labels.job }} en {{ $labels.instance }} ha estado caído durante más de 1 minuto."
+          runbook_url: "https://runbooks.company.com/service-down"
+          escalation_level: "immediate"
+
+      # Alerta de alta latencia crítica
+      - alert: HighLatencyCritical
+        expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: critical
+          alert_source: prometheus
+        annotations:
+          summary: "Latencia crítica detectada"
+          description: "Latencia P99 en {{ $labels.instance }} es {{ $value }}s (umbral: 2s)"
+          threshold: 2
+          current_value: "{{ $value }}"
+          escalation_level: "immediate"
+
+      # Alerta de tasa de errores crítica
+      - alert: HighErrorRateCritical
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.1
+        for: 3m
+        labels:
+          severity: critical
+          alert_source: prometheus
+        annotations:
+          summary: "Tasa de errores crítica detectada"
+          description: "Tasa de errores en {{ $labels.instance }} es {{ $value | humanizePercentage }} (umbral: 10%)"
+          threshold: "10%"
+          current_value: "{{ $value | humanizePercentage }}"
+          escalation_level: "immediate"
+
+      # Alerta de uso de memoria crítica
+      - alert: HighMemoryUsageCritical
+        expr: container_memory_usage_bytes / container_memory_limit_bytes > 0.95
+        for: 5m
+        labels:
+          severity: critical
+          alert_source: prometheus
+        annotations:
+          summary: "Uso de memoria crítico detectado"
+          description: "Uso de memoria en {{ $labels.pod }} es {{ $value | humanizePercentage }} (umbral: 95%)"
+          threshold: "95%"
+          current_value: "{{ $value | humanizePercentage }}"
+
+      # Alerta de saturación de disco crítica
+      - alert: DiskSpaceCritical
+        expr: (node_filesystem_size_bytes{fstype!="tmpfs"} - node_filesystem_avail_bytes{fstype!="tmpfs"}) / node_filesystem_size_bytes{fstype!="tmpfs"} > 0.9
+        for: 10m
+        labels:
+          severity: critical
+          alert_source: prometheus
+        annotations:
+          summary: "Espacio en disco crítico"
+          description: "Espacio en disco {{ $labels.mountpoint }} en {{ $labels.instance }} es {{ $value | humanizePercentage }} (umbral: 90%)"
+
+  # === ALERTAS DE WARNING ===
+  - name: warning_alerts
+    rules:
+      # Alerta de latencia elevada
+      - alert: HighLatencyWarning
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+          alert_source: prometheus
+        annotations:
+          summary: "Latencia elevada detectada"
+          description: "Latencia P95 en {{ $labels.instance }} es {{ $value }}s (umbral: 1s)"
+          threshold: 1
+          current_value: "{{ $value }}"
+
+      # Alerta de tasa de errores moderada
+      - alert: HighErrorRateWarning
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          alert_source: prometheus
+        annotations:
+          summary: "Tasa de errores moderada detectada"
+          description: "Tasa de errores en {{ $labels.instance }} es {{ $value | humanizePercentage }} (umbral: 5%)"
+          threshold: "5%"
+          current_value: "{{ $value | humanizePercentage }}"
+
+      # Alerta de uso de CPU elevado
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+          alert_source: prometheus
+        annotations:
+          summary: "Uso de CPU elevado detectado"
+          description: "Uso de CPU en {{ $labels.instance }} es {{ $value }}% (umbral: 80%)"
+          threshold: "80%"
+          current_value: "{{ $value }}%"
+
+      # Alerta de uso de memoria moderado
+      - alert: HighMemoryUsageWarning
+        expr: container_memory_usage_bytes / container_memory_limit_bytes > 0.8
+        for: 10m
+        labels:
+          severity: warning
+          alert_source: prometheus
+        annotations:
+          summary: "Uso de memoria elevado detectado"
+          description: "Uso de memoria en {{ $labels.pod }} es {{ $value | humanizePercentage }} (umbral: 80%)"
+          threshold: "80%"
+          current_value: "{{ $value | humanizePercentage }}"
+
+      # Alerta de saturación de disco moderada
+      - alert: DiskSpaceWarning
+        expr: (node_filesystem_size_bytes{fstype!="tmpfs"} - node_filesystem_avail_bytes{fstype!="tmpfs"}) / node_filesystem_size_bytes{fstype!="tmpfs"} > 0.8
+        for: 15m
+        labels:
+          severity: warning
+          alert_source: prometheus
+        annotations:
+          summary: "Espacio en disco limitado"
+          description: "Espacio en disco {{ $labels.mountpoint }} en {{ $labels.instance }} es {{ $value | humanizePercentage }} (umbral: 80%)"
+
+  # === ALERTAS REGIONALES ===
+  - name: regional_alerts
+    rules:
+      # Alerta de degradación regional
+      - alert: RegionalDegradation
+        expr: avg by(region) (up) < 0.99
+        for: 3m
+        labels:
+          severity: warning
+          scope: regional
+          alert_source: prometheus
+        annotations:
+          summary: "Degradación de servicio regional detectada"
+          description: "Disponibilidad en región {{ $labels.region }} es {{ $value | humanizePercentage }}"
+          region: "{{ $labels.region }}"
+          escalation_level: "regional"
+
+      # Alerta de latencia regional elevada
+      - alert: RegionalHighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) by (region) > 500
+        for: 5m
+        labels:
+          severity: warning
+          scope: regional
+          alert_source: prometheus
+        annotations:
+          summary: "Latencia regional elevada"
+          description: "Latencia P95 en región {{ $labels.region }} es {{ $value }}ms"
+          region: "{{ $labels.region }}"
+
+      # Alerta de throughput regional bajo
+      - alert: RegionalLowThroughput
+        expr: rate(http_requests_total[5m]) by (region) < 100
+        for: 10m
+        labels:
+          severity: warning
+          scope: regional
+          alert_source: prometheus
+        annotations:
+          summary: "Throughput regional bajo"
+          description: "Throughput en región {{ $labels.region }} es {{ $value }} req/s (umbral: 100 req/s)"
+          region: "{{ $labels.region }}"
+
+  # === ALERTAS DE SLA ===
+  - name: sla_alerts
+    rules:
+      # Violación de SLA de uptime
+      - alert: SLAViolationUptime
+        expr: avg_over_time(up[24h]) < 0.999
+        for: 1h
+        labels:
+          severity: critical
+          alert_type: sla_violation
+          alert_source: prometheus
+        annotations:
+          summary: "Violación de SLA - Uptime"
+          description: "Uptime en las últimas 24h es {{ $value | humanizePercentage }} (SLA: 99.9%)"
+          sla_threshold: "99.9%"
+          current_value: "{{ $value | humanizePercentage }}"
+
+      # Violación de SLA de latencia
+      - alert: SLAViolationLatency
+        expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[24h])) > 0.5
+        for: 1h
+        labels:
+          severity: critical
+          alert_type: sla_violation
+          alert_source: prometheus
+        annotations:
+          summary: "Violación de SLA - Latencia"
+          description: "Latencia P99 en las últimas 24h es {{ $value }}s (SLA: 500ms)"
+          sla_threshold: "500ms"
+          current_value: "{{ $value }}s"
+
+      # Violación de SLA de tasa de errores
+      - alert: SLAViolationErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[24h]) / rate(http_requests_total[24h]) > 0.01
+        for: 1h
+        labels:
+          severity: critical
+          alert_type: sla_violation
+          alert_source: prometheus
+        annotations:
+          summary: "Violación de SLA - Tasa de errores"
+          description: "Tasa de errores en las últimas 24h es {{ $value | humanizePercentage }} (SLA: 1%)"
+          sla_threshold: "1%"
+          current_value: "{{ $value | humanizePercentage }}"
+
+  # === ALERTAS DE CAPACIDAD ===
+  - name: capacity_alerts
+    rules:
+      # Saturación de capacidad
+      - alert: CapacitySaturated
+        expr: rate(http_requests_total[5m]) / max(rate(http_requests_total[5m])) > 0.9
+        for: 15m
+        labels:
+          severity: warning
+          alert_source: prometheus
+        annotations:
+          summary: "Capacidad de sistema saturada"
+          description: "Utilización de capacidad es {{ $value | humanizePercentage }} (umbral: 90%)"
+
+      # Proyección de capacidad insuficiente
+      - alert: CapacityProjection
+        expr: predict_linear(rate(http_requests_total[1h])[1h], 24*3600) > max(rate(http_requests_total[1h]))
+        for: 1h
+        labels:
+          severity: warning
+          alert_source: prometheus
+        annotations:
+          summary: "Proyección de capacidad insuficiente"
+          description: "Capacidad proyectada para las próximas 24h excede la capacidad actual"
+
+  # === ALERTAS DE ML / ANOMALÍAS ===
+  - name: ml_anomaly_alerts
+    rules:
+      # Detección de anomalía en métricas críticas
+      - alert: MLAnomalyCriticalMetric
+        expr: ml_anomaly_score > 0.8
+        for: 2m
+        labels:
+          severity: critical
+          alert_source: ml-prediction
+        annotations:
+          summary: "Anomalía detectada por ML en métrica crítica"
+          description: "Anomalía detectada en {{ $labels.metric_name }} con confianza {{ $value }}"
+          confidence: "{{ $value }}"
+          model_type: "{{ $labels.model_type }}"
+
+      # Patrón anómalo detectado
+      - alert: MLAnomalyPattern
+        expr: ml_pattern_anomaly_score > 0.7
+        for: 5m
+        labels:
+          severity: warning
+          alert_source: ml-prediction
+        annotations:
+          summary: "Patrón anómalo detectado por ML"
+          description: "Patrón anómalo detectado en serie temporal {{ $labels.series_name }}"
+          pattern_type: "{{ $labels.pattern_type }}"
+
+      # Predicción de problema futuro
+      - alert: MLPredictedIssue
+        expr: ml_failure_prediction_score > 0.6
+        for: 10m
+        labels:
+          severity: warning
+          alert_source: ml-prediction
+        annotations:
+          summary: "Predicción de problema futuro"
+          description: "ML predice probabilidad de falla {{ $value | humanizePercentage }} para {{ $labels.service }}"
+          service: "{{ $labels.service }}"
+
+  # === ALERTAS DE NEGOCIO ===
+  - name: business_alerts
+    rules:
+      # Caída de revenue
+      - alert: RevenueDrop
+        expr: rate(revenue_total[1h]) < 0.8 * rate(revenue_total[24h] offset 1h)
+        for: 30m
+        labels:
+          severity: warning
+          alert_type: business
+          alert_source: prometheus
+        annotations:
+          summary: "Caída de ingresos detectada"
+          description: "Ingresos por hora son {{ $value | humanizePercentage }} del promedio diario"
+
+      # Conversión baja
+      - alert: LowConversionRate
+        expr: conversion_rate < 0.02
+        for: 15m
+        labels:
+          severity: warning
+          alert_type: business
+          alert_source: prometheus
+        annotations:
+          summary: "Tasa de conversión baja"
+          description: "Tasa de conversión actual es {{ $value | humanizePercentage }} (objetivo: 2%)"
+
+      # Satisfacción de usuario baja
+      - alert: LowUserSatisfaction
+        expr: avg(user_satisfaction_score) < 3.5
+        for: 30m
+        labels:
+          severity: warning
+          alert_type: business
+          alert_source: prometheus
+        annotations:
+          summary: "Satisfacción de usuario baja"
+          description: "Puntuación de satisfacción promedio es {{ $value }}/5 (objetivo: 4.0)"
+
+  # === ALERTAS DE SEGURIDAD ===
+  - name: security_alerts
+    rules:
+      # Intentos de acceso sospechosos
+      - alert: SuspiciousAccessAttempts
+        expr: rate(failed_login_attempts_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: critical
+          alert_type: security
+          alert_source: prometheus
+        annotations:
+          summary: "Intentos de acceso sospechosos detectados"
+          description: "{{ $value }} intentos de login fallidos por minuto"
+
+      # Tráfico anómalo
+      - alert: SuspiciousTraffic
+        expr: rate(http_requests_total{source_ip=~"suspicious.*"}[5m]) > 100
+        for: 1m
+        labels:
+          severity: warning
+          alert_type: security
+          alert_source: prometheus
+        annotations:
+          summary: "Tráfico anómalo detectado"
+          description: "Tráfico sospechoso desde IP {{ $labels.source_ip }}"
+
+  # === ALERTAS DE DEPENDENCIAS ===
+  - name: dependency_alerts
+    rules:
+      # Degradación de servicio dependiente
+      - alert: DependencyDown
+        expr: up{job=~"database|redis|kafka|.*-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          dependency: "true"
+          alert_source: prometheus
+        annotations:
+          summary: "Servicio dependiente no disponible"
+          description: "Servicio dependiente {{ $labels.job }} está inactivo"
+
+      # Latencia alta en dependencia
+      - alert: DependencyHighLatency
+        expr: histogram_quantile(0.95, rate(service_dependency_duration_seconds_bucket[5m])) > 1
+        for: 3m
+        labels:
+          severity: warning
+          dependency: "true"
+          alert_source: prometheus
+        annotations:
+          summary: "Latencia alta en dependencia"
+          description: "Latencia P95 a dependencia {{ $labels.dependency }} es {{ $value }}s"
+
+  # === ALERTAS DE INFRAESTRUCTURA ===
+  - name: infrastructure_alerts
+    rules:
+      # Nodo inaccesible
+      - alert: NodeUnreachable
+        expr: up{job="node-exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          alert_type: infrastructure
+          alert_source: prometheus
+        annotations:
+          summary: "Nodo de infraestructura inaccesible"
+          description: "Nodo {{ $labels.instance }} no responde a health checks"
+
+      # Sobrecalentamiento
+      - alert: HighTemperature
+        expr: node_temperature_celsius > 80
+        for: 5m
+        labels:
+          severity: warning
+          alert_type: infrastructure
+          alert_source: prometheus
+        annotations:
+          summary: "Temperatura elevada en nodo"
+          description: "Temperatura en nodo {{ $labels.instance }} es {{ $value }}°C"
+
+      # Fallo de ventiladores
+      - alert: FanFailure
+        expr: node_fan_rpm == 0
+        for: 1m
+        labels:
+          severity: warning
+          alert_type: infrastructure
+          alert_source: prometheus
+        annotations:
+          summary: "Fallo de ventilador detectado"
+          description: "Ventilador {{ $labels.fan_id }} en nodo {{ $labels.instance }} no gira"

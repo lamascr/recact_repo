@@ -1,0 +1,445 @@
+/* RTL Support Styles */
+/* Este archivo contiene estilos específicos para soporte RTL */
+
+/* Variables CSS para direcciones */
+:root {
+  --direction: ltr;
+  --text-align-start: left;
+  --text-align-end: right;
+  --margin-start: margin-left;
+  --margin-end: margin-right;
+  --padding-start: padding-left;
+  --padding-end: padding-right;
+  --border-start: border-left;
+  --border-end: border-right;
+}
+
+[data-direction="rtl"] {
+  --direction: rtl;
+  --text-align-start: right;
+  --text-align-end: left;
+  --margin-start: margin-right;
+  --margin-end: margin-left;
+  --padding-start: padding-right;
+  --padding-end: padding-left;
+  --border-start: border-right;
+  --border-end: border-left;
+}
+
+/* Clases utilitarias para RTL */
+.rtl {
+  direction: rtl;
+  text-align: right;
+}
+
+.ltr {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Scrollbars direccionales */
+.rtl ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.rtl ::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.rtl ::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.rtl ::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Formularios RTL */
+.rtl input[type="text"],
+.rtl input[type="email"],
+.rtl input[type="password"],
+.rtl input[type="number"],
+.rtl textarea,
+.rtl select {
+  text-align: right;
+  padding-left: 12px;
+  padding-right: 16px;
+}
+
+.rtl input[type="number"]::-webkit-outer-spin-button,
+.rtl input[type="number"]::-webkit-inner-spin-button {
+  margin-left: 0;
+  margin-right: 8px;
+}
+
+/* Checkboxes y Radio buttons RTL */
+.rtl input[type="checkbox"],
+.rtl input[type="radio"] {
+  margin-left: 8px;
+  margin-right: 0;
+}
+
+/* Botones RTL */
+.rtl .btn-icon-left {
+  margin-left: 8px;
+  margin-right: 0;
+}
+
+.rtl .btn-icon-right {
+  margin-right: 8px;
+  margin-left: 0;
+}
+
+/* Iconos direccionales */
+.icon-flip-rtl {
+  transform: scaleX(-1);
+}
+
+.rtl .icon-flip-rtl {
+  transform: scaleX(1); /* Deshacer el flip en RTL */
+}
+
+/* Flexbox direccional */
+.flex-rtl {
+  flex-direction: row-reverse;
+}
+
+.flex-ltr {
+  flex-direction: row;
+}
+
+/* Espaciado direccional */
+.ms-auto {
+  margin-inline-start: auto;
+}
+
+.me-auto {
+  margin-inline-end: auto;
+}
+
+.ps-auto {
+  padding-inline-start: auto;
+}
+
+.pe-auto {
+  padding-inline-end: auto;
+}
+
+/* Bordes direccionales */
+.border-start {
+  border-inline-start: 1px solid #e5e7eb;
+}
+
+.border-end {
+  border-inline-end: 1px solid #e5e7eb;
+}
+
+/* Sombras direccionales */
+.shadow-rtl {
+  box-shadow: -2px 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.shadow-ltr {
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Posicionamiento absoluto direccional */
+.absolute-start {
+  inset-inline-start: 0;
+}
+
+.absolute-end {
+  inset-inline-end: 0;
+}
+
+/* Fuentes RTL específicas */
+.font-arabic {
+  font-family: 'Cairo', 'Tajawal', 'Amiri', sans-serif;
+  font-feature-settings: 'liga', 'kern';
+}
+
+.font-hebrew {
+  font-family: 'Rubik', 'Heebo', 'Assistant', sans-serif;
+  font-feature-settings: 'liga', 'kern';
+}
+
+.font-persian {
+  font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', sans-serif;
+  font-feature-settings: 'liga', 'kern';
+}
+
+/* Textos con direccionalidad automática */
+.auto-direction {
+  direction: auto;
+  unicode-bidi: plaintext;
+}
+
+/* Mezcla LTR/RTL en el mismo texto */
+.mixed-text {
+  unicode-bidi: embed;
+}
+
+.mixed-text-rtl {
+  unicode-bidi: embed;
+  direction: rtl;
+}
+
+.mixed-text-ltr {
+  unicode-bidi: embed;
+  direction: ltr;
+}
+
+/* Navegación RTL */
+.rtl nav,
+.rtl .navigation {
+  text-align: right;
+}
+
+.rtl .breadcrumb {
+  direction: rtl;
+}
+
+.rtl .breadcrumb-item + .breadcrumb-item::before {
+  content: "\\"; /* Separador RTL */
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+/* Tablas RTL */
+.rtl table {
+  direction: rtl;
+}
+
+.rtl th {
+  text-align: right;
+}
+
+.rtl td {
+  text-align: right;
+}
+
+/* Modales y dropdowns RTL */
+.rtl .modal-content {
+  text-align: right;
+}
+
+.rtl .dropdown-menu {
+  text-align: right;
+}
+
+.rtl .dropdown-item {
+  text-align: right;
+}
+
+/* Tooltips RTL */
+.rtl [data-tooltip]::after {
+  left: auto;
+  right: 50%;
+  transform: translateX(50%);
+}
+
+/* Animaciones RTL */
+@keyframes slide-in-rtl {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-ltr {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in-rtl {
+  animation: slide-in-rtl 0.3s ease-out;
+}
+
+.animate-slide-in-ltr {
+  animation: slide-in-ltr 0.3s ease-out;
+}
+
+/* Estados de carga RTL */
+.rtl .loading-spinner {
+  animation: spin-rtl 1s linear infinite;
+}
+
+@keyframes spin-rtl {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+/* Indicadores visuales RTL */
+.rtl .progress-bar {
+  right: 0;
+  left: auto;
+}
+
+.rtl .slider-thumb {
+  right: auto;
+  left: 0;
+}
+
+/* Grid RTL */
+.rtl .grid {
+  direction: rtl;
+}
+
+.rtl .grid > * {
+  direction: ltr; /* Contenido de los items en LTR */
+}
+
+/* Responsive RTL */
+@media (max-width: 768px) {
+  .rtl .mobile-nav {
+    text-align: right;
+  }
+  
+  .rtl .mobile-menu {
+    right: 0;
+    left: auto;
+  }
+}
+
+/* Print styles RTL */
+@media print {
+  .rtl {
+    direction: rtl;
+  }
+  
+  .rtl table {
+    direction: rtl;
+  }
+}
+
+/* Temas oscuros RTL */
+.dark .rtl {
+  background-color: #1f2937;
+  color: #f9fafb;
+}
+
+.dark .rtl input,
+.dark .rtl select,
+.dark .rtl textarea {
+  background-color: #374151;
+  color: #f9fafb;
+  border-color: #4b5563;
+}
+
+/* Utilidades de debugging RTL */
+.debug-rtl * {
+  outline: 1px solid red;
+}
+
+.debug-rtl.rtl * {
+  outline-color: blue;
+}
+
+/* Estilos específicos para caracteres RTL */
+.rtl-text {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.ltr-text {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.bidi-embed {
+  unicode-bidi: embed;
+}
+
+.bidi-override-ltr {
+  unicode-bidi: -webkit-isolate;
+  direction: ltr;
+}
+
+.bidi-override-rtl {
+  unicode-bidi: -webkit-isolate;
+  direction: rtl;
+}
+
+/* Estilos para números en textos RTL */
+.rtl .numbers-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+/* Fuentes con ligaduras */
+.font-with-ligatures {
+  font-variant-ligatures: normal;
+  font-feature-settings: 'liga' 1, 'calt' 1;
+}
+
+/* Estados de hover y focus RTL */
+.rtl .btn:focus,
+.rtl button:focus {
+  box-shadow: -2px 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+.ltr .btn:focus,
+.ltr button:focus {
+  box-shadow: 2px 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+/* Transiciones suaves entre direcciones */
+* {
+  transition: direction 0.3s ease, text-align 0.3s ease;
+}
+
+/* Estilos para elementos específicos del sistema */
+.rtl .sidebar {
+  right: 0;
+  left: auto;
+}
+
+.rtl .main-content {
+  margin-right: 16rem;
+  margin-left: 0;
+}
+
+.rtl .breadcrumb-item + .breadcrumb-item::before {
+  content: "\\\\";
+}
+
+/* Estilos para componentes UI */
+.rtl .card {
+  text-align: right;
+}
+
+.rtl .modal {
+  text-align: right;
+}
+
+.rtl .alert {
+  text-align: right;
+}
+
+/* Mejoras de accesibilidad RTL */
+.rtl [aria-label] {
+  text-align: right;
+}
+
+.rtl .sr-only {
+  left: auto;
+  right: -10000px;
+}

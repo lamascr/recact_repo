@@ -1,0 +1,67 @@
+{
+  "name": "latency-optimization-regional",
+  "version": "1.0.0",
+  "description": "Sistema completo de optimización de latencia por región con análisis en tiempo real, routing inteligente, caching regional y métricas de performance",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
+    "generate-docs": "typedoc src --out docs",
+    "demo": "ts-node examples/demo.ts"
+  },
+  "keywords": [
+    "latency",
+    "optimization",
+    "regional",
+    "cdn",
+    "caching",
+    "edge",
+    "performance",
+    "network",
+    "routing",
+    "compression",
+    "monitoring",
+    "metrics"
+  ],
+  "author": "Latency Optimization Team",
+  "license": "MIT",
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "^5.0.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.9.0",
+    "jest": "^29.5.0",
+    "@types/jest": "^29.5.0",
+    "eslint": "^8.42.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "typedoc": "^0.24.0",
+    "vite": "^4.4.0",
+    "@vitejs/plugin-react": "^4.0.0",
+    "tailwindcss": "^3.3.0",
+    "autoprefixer": "^10.4.0",
+    "postcss": "^8.4.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/latency-optimization-regional.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/latency-optimization-regional/issues"
+  },
+  "homepage": "https://github.com/your-org/latency-optimization-regional#readme"
+}

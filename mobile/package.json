@@ -1,0 +1,228 @@
+{
+  "name": "ValveInventoryMobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicación móvil para inventario de válvulas empresariales",
+  "main": "index.js",
+  "scripts": {
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "start": "react-native start",
+    
+    /* === TESTING SCRIPTS === */
+    
+    /* Unit Testing */
+    "test": "jest",
+    "test:unit": "jest --projects jest.config.js --selectProjects 'Unit Tests'",
+    "test:unit:watch": "jest --projects jest.config.js --selectProjects 'Unit Tests' --watch",
+    "test:unit:coverage": "jest --projects jest.config.js --selectProjects 'Unit Tests' --coverage",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:update-snapshots": "jest --updateSnapshot",
+    
+    /* Integration Testing */
+    "test:integration": "jest --projects jest.config.js --selectProjects 'Integration Tests'",
+    "test:integration:watch": "jest --projects jest.config.js --selectProjects 'Integration Tests' --watch",
+    
+    /* Performance Testing */
+    "test:performance": "jest --projects jest.config.js --selectProjects 'Performance Tests'",
+    "test:performance:memory": "jest --projects jest.config.js --selectProjects 'Performance Tests' --detectMemoryLeaks",
+    "test:performance:benchmark": "node tests/ci-cd/scripts/performance-benchmark.js",
+    
+    /* Network/Connectivity Testing */
+    "test:network": "jest --projects jest.config.js --selectProjects 'Network Tests'",
+    "test:network:offline": "jest --projects jest.config.js --selectProjects 'Network Tests' --testNamePattern='offline'",
+    "test:network:sync": "jest --projects jest.config.js --selectProjects 'Network Tests' --testNamePattern='sync'",
+    
+    /* E2E Testing */
+    "test:e2e": "detox test --configuration android.emu.debug",
+    "test:e2e:ios": "detox test --configuration ios.sim.debug",
+    "test:e2e:android": "detox test --configuration android.emu.debug",
+    "test:e2e:build:ios": "detox build --configuration ios.sim.debug",
+    "test:e2e:build:android": "detox build --configuration android.emu.debug",
+    "test:e2e:build": "detox build",
+    
+    /* Combined Testing */
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:performance && npm run test:network && npm run test:e2e",
+    "test:quick": "npm run test:unit && npm run test:integration",
+    "test:ci": "npm run test:unit --ci && npm run test:integration --ci && npm run test:performance --ci && npm run test:network --ci",
+    
+    /* Testing Reports */
+    "test:report": "jest --reporters=default --reporters=jest-html-reporters",
+    "test:junit": "jest --reporters=default --reporters=jest-junit",
+    "test:html-report": "jest --reporters=jest-html-reporters",
+    
+    /* Testing Utilities */
+    "test:debug": "node --inspect-brk node_modules/.bin/jest --runInBand",
+    "test:clear": "jest --clearCache",
+    "test:update": "jest --updateSnapshot",
+    
+    /* === CODE QUALITY === */
+    
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "lint:fix": "eslint . --ext .js,.jsx,.ts,.tsx --fix",
+    "lint:report": "eslint . --ext .js,.jsx,.ts,.tsx --format json --output-file test-results/eslint-report.json",
+    "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
+    "type-check": "tsc --noEmit",
+    "type-check:watch": "tsc --noEmit --watch",
+    
+    /* === BUILD SCRIPTS === */
+    
+    "build:android": "cd android && ./gradlew assembleRelease",
+    "build:ios": "cd ios && xcodebuild -workspace ValveInventoryMobile.xcworkspace -scheme ValveInventoryMobile -configuration Release -destination generic/platform=iOS -archivePath ValveInventoryMobile.xcarchive archive",
+    "build:android:optimized": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --sourcemap-output android/app/src/main/assets/index.android.bundle.map && cd android && ./gradlew assembleRelease",
+    "build:ios:optimized": "react-native bundle --platform ios --dev false --entry-file index.js --bundle-output ios/ValveInventoryMobile/main.jsbundle --sourcemap-output ios/ValveInventoryMobile/main.jsbundle.map && cd ios && xcodebuild -workspace ValveInventoryMobile.xcworkspace -scheme ValveInventoryMobile -configuration Release -destination generic/platform=iOS -archivePath ValveInventoryMobile.xcarchive archive",
+    
+    /* Bundle Analysis */
+    "bundle:analyze": "npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --stats",
+    "bundle:analyze:ios": "npx react-native bundle --platform ios --dev false --entry-file index.js --bundle-output ios/ValveInventoryMobile/main.jsbundle --stats",
+    "bundle:split": "node scripts/bundle-splitter.js",
+    
+    /* Performance */
+    "performance:benchmark": "node scripts/performance-benchmark.js",
+    "performance:monitor": "node scripts/performance-monitor.js",
+    
+    /* === CLEANING SCRIPTS === */
+    
+    "clean": "react-native clean",
+    "clean:android": "cd android && ./gradlew clean",
+    "clean:ios": "cd ios && xcodebuild clean -workspace ValveInventoryMobile.xcworkspace -scheme ValveInventoryMobile",
+    "clean:cache": "react-native start --reset-cache",
+    "clean:all": "npm run clean && npm run clean:cache && npm run clean:android && npm run clean:ios",
+    "clean:test": "rm -rf test-results/ coverage/ node_modules/.cache/jest",
+    
+    /* === CI/CD SCRIPTS === */
+    
+    "build:analyze": "npm run bundle:analyze && npm run performance:benchmark",
+    "build:production": "npm run clean:all && npm run lint:fix && npm run type-check && npm run build:android:optimized && npm run build:ios:optimized",
+    
+    /* Testing Automation */
+    "test:automation": "bash tests/ci-cd/scripts/run-tests.sh",
+    "test:automation:android": "bash tests/ci-cd/scripts/run-tests.sh --platform android",
+    "test:automation:ios": "bash tests/ci-cd/scripts/run-tests.sh --platform ios",
+    "test:automation:unit": "bash tests/ci-cd/scripts/run-tests.sh --test-type unit",
+    "test:automation:e2e": "bash tests/ci-cd/scripts/run-tests.sh --test-type e2e",
+    "test:automation:skip-build": "bash tests/ci-cd/scripts/run-tests.sh --skip-build",
+    
+    /* === OPTIMIZATION === */
+    
+    "optimize:images": "node scripts/optimize-images.js",
+    "optimize:assets": "node scripts/optimize-assets.js",
+    "optimize:performance": "npm run performance:benchmark && npm run test:performance",
+    
+    /* === UTILITIES === */
+    
+    "generate:test-data": "node scripts/generate-test-data.js",
+    "reset:project": "npm run clean:all && rm -rf node_modules && npm install",
+    "doctor": "react-native doctor",
+    
+    /* === DOCS === */
+    
+    "docs:generate": "node scripts/generate-docs.js",
+    "docs:test": "cd tests/docs && markdown-link-check --config link-check-config.json *.md"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^1.21.0",
+    "@react-navigation/bottom-tabs": "^6.5.11",
+    "@react-navigation/drawer": "^6.6.6",
+    "@react-navigation/native": "^6.1.9",
+    "@react-navigation/native-stack": "^6.9.17",
+    "@reduxjs/toolkit": "^2.0.1",
+    "@supabase/supabase-js": "^2.39.0",
+    "moment": "^2.29.4",
+    "react": "18.2.0",
+    "react-native": "0.72.7",
+    "react-native-ble-plx": "^2.0.3",
+    "react-native-arcore": "^1.4.4",
+    "react-native-arkit": "^1.3.2",
+    "react-native-vision-camera": "^3.6.17",
+    "react-native-zxing-js": "^1.0.5",
+    "three": "^0.159.0",
+    "react-native-three-ar": "^0.73.0",
+    "react-native-elements": "^3.4.3",
+    "react-native-gesture-handler": "^2.14.1",
+    "react-native-paper": "^5.12.1",
+    "react-native-permissions": "^3.10.1",
+    "react-native-reanimated": "^3.6.1",
+    "react-native-safe-area-context": "^4.8.2",
+    "react-native-screens": "^3.29.0",
+    "react-native-vector-icons": "^10.0.3",
+    "react-native-webview": "^13.6.4",
+    "react-redux": "^9.0.4",
+    "redux-persist": "^6.0.0",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    /* === CORE DEPENDENCIES === */
+    "@babel/core": "^7.20.0",
+    "@babel/preset-env": "^7.20.0",
+    "@babel/runtime": "^7.20.0",
+    "@react-native/eslint-config": "^0.72.2",
+    "@react-native/metro-config": "^0.72.11",
+    "@tsconfig/react-native": "^3.0.0",
+    "@types/react": "^18.0.24",
+    "@types/react-native": "^0.72.2",
+    "@types/react-native-vector-icons": "^6.4.18",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    
+    /* === TESTING DEPENDENCIES === */
+    "jest": "^29.2.1",
+    "babel-jest": "^29.2.1",
+    "react-test-renderer": "18.2.0",
+    "detox": "^20.15.0",
+    "@testing-library/react-native": "^12.4.1",
+    "@testing-library/jest-native": "^5.4.3",
+    "jest-junit": "^16.0.0",
+    "jest-html-reporters": "^3.1.5",
+    "@reduxjs/toolkit": "^2.0.1",
+    "redux-mock-store": "^1.5.4",
+    
+    /* === CODE QUALITY === */
+    "eslint": "^8.19.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.1.0",
+    "eslint-plugin-react": "^7.33.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "prettier": "^3.1.1",
+    "typescript": "4.8.4",
+    "markdown-link-check": "^3.12.2",
+    
+    /* === REACT NATIVE === */
+    "react-native-mmkv": "^2.10.2",
+    "react-native-mmkv-storage": "^0.9.1",
+    "@react-native-community/netinfo": "^11.1.3",
+    "react-native-svg": "^13.14.0",
+    "react-native-svg-transformer": "^1.1.0",
+    "react-native-performance": "^0.0.8",
+    "flipper-plugin-react-native-performance": "^1.0.8",
+    "@react-native-community/cli": "^11.3.6",
+    "@react-native-community/cli-platform-android": "^11.3.6",
+    "@react-native-community/cli-platform-ios": "^11.3.6",
+    
+    /* === BUNDLE ANALYSIS === */
+    "webpack-bundle-analyzer": "^4.10.1",
+    "react-native-bundle-visualizer": "^3.0.0",
+    
+    /* === PERFORMANCE MONITORING === */
+    "react-native-performance": "^0.0.8",
+    "@react-native-community/profiler": "^0.74.83",
+    "flipper": "^0.190.0",
+    
+    /* === UTILITIES === */
+    "wait-on": "^7.2.0",
+    "cross-env": "^7.0.3",
+    "fs-extra": "^11.2.0",
+    "glob": "^10.3.10",
+    "image-size": "^1.1.1",
+    "sharp": "^0.33.2",
+    
+    /* === CI/CD === */
+    "sonar-scanner": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=18",
+    "npm": ">=8"
+  }
+}

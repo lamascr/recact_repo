@@ -1,0 +1,314 @@
+/* === FUENTES CORPORATIVAS MODERNAS === */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&family=Amiri:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Heebo:wght@400;500;700&family=Assistant:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* === SISTEMA DE DISEÑO MODERNO === */
+@import './styles/modern-design-system.css';
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    /* === VARIABLES CSS CORPORATIVAS ACTUALIZADAS === */
+    --bg-page: var(--bg-secondary);
+    --bg-surface: var(--bg-primary);
+    --text-primary: var(--gray-900);
+    --text-secondary: var(--gray-600);
+    --border-color: var(--gray-200);
+    
+    /* === COLORES CORPORATIVOS PARA TAILWIND === */
+    --color-primary-50: var(--primary-50);
+    --color-primary-100: var(--primary-100);
+    --color-primary-200: var(--primary-200);
+    --color-primary-300: var(--primary-300);
+    --color-primary-400: var(--primary-400);
+    --color-primary-500: var(--primary-500);
+    --color-primary-600: var(--primary-600);
+    --color-primary-700: var(--primary-700);
+    --color-primary-800: var(--primary-800);
+    --color-primary-900: var(--primary-900);
+    --color-primary-950: var(--primary-950);
+    
+    --color-gray-50: var(--gray-50);
+    --color-gray-100: var(--gray-100);
+    --color-gray-200: var(--gray-200);
+    --color-gray-300: var(--gray-300);
+    --color-gray-400: var(--gray-400);
+    --color-gray-500: var(--gray-500);
+    --color-gray-600: var(--gray-600);
+    --color-gray-700: var(--gray-700);
+    --color-gray-800: var(--gray-800);
+    --color-gray-900: var(--gray-900);
+    --color-gray-950: var(--gray-950);
+  }
+
+  .dark {
+    --bg-page: var(--gray-950);
+    --bg-surface: var(--gray-900);
+    --text-primary: var(--gray-100);
+    --text-secondary: var(--gray-400);
+    --border-color: var(--gray-700);
+  }
+
+  body {
+    font-family: var(--font-family-primary);
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    line-height: 1.6;
+    transition: all var(--transition-normal);
+    font-feature-settings: "liga" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-family-heading);
+    font-weight: var(--font-bold);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+
+  h1 {
+    font-size: var(--text-4xl);
+    font-weight: var(--font-extrabold);
+  }
+
+  h2 {
+    font-size: var(--text-3xl);
+    font-weight: var(--font-bold);
+  }
+
+  h3 {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-semibold);
+  }
+
+  h4 {
+    font-size: var(--text-xl);
+    font-weight: var(--font-semibold);
+  }
+
+  h5 {
+    font-size: var(--text-lg);
+    font-weight: var(--font-medium);
+  }
+
+  h6 {
+    font-size: var(--text-base);
+    font-weight: var(--font-medium);
+  }
+}
+
+@layer utilities {
+  /* === TIPOGRAFÍA CORPORATIVA === */
+  .font-primary {
+    font-family: var(--font-family-primary);
+  }
+
+  .font-heading {
+    font-family: var(--font-family-heading);
+  }
+
+  .font-mono {
+    font-family: var(--font-family-mono);
+  }
+
+  .font-arabic {
+    font-family: 'Cairo', 'Tajawal', 'Amiri', sans-serif;
+  }
+
+  .font-hebrew {
+    font-family: 'Rubik', 'Heebo', 'Assistant', sans-serif;
+  }
+
+  .font-persian {
+    font-family: 'Vazirmatn', 'Tahoma', sans-serif;
+  }
+
+  /* === COLORES CORPORATIVOS === */
+  .text-corporate-primary {
+    color: var(--primary-600);
+  }
+
+  .text-corporate-secondary {
+    color: var(--gray-600);
+  }
+
+  .bg-corporate-primary {
+    background-color: var(--primary-600);
+  }
+
+  .bg-corporate-secondary {
+    background-color: var(--gray-600);
+  }
+
+  .border-corporate {
+    border-color: var(--gray-200);
+  }
+
+  /* === ESPACIADO MODULAR === */
+  .space-corporate-xs { gap: var(--space-1); }
+  .space-corporate-sm { gap: var(--space-2); }
+  .space-corporate-md { gap: var(--space-4); }
+  .space-corporate-lg { gap: var(--space-6); }
+  .space-corporate-xl { gap: var(--space-8); }
+
+  /* === PADDING CORPORATIVO === */
+  .p-corporate-xs { padding: var(--space-1); }
+  .p-corporate-sm { padding: var(--space-2); }
+  .p-corporate-md { padding: var(--space-4); }
+  .p-corporate-lg { padding: var(--space-6); }
+  .p-corporate-xl { padding: var(--space-8); }
+
+  /* === MARGIN CORPORATIVO === */
+  .m-corporate-xs { margin: var(--space-1); }
+  .m-corporate-sm { margin: var(--space-2); }
+  .m-corporate-md { margin: var(--space-4); }
+  .m-corporate-lg { margin: var(--space-6); }
+  .m-corporate-xl { margin: var(--space-8); }
+
+  /* === BORDES CORPORATIVOS === */
+  .rounded-corporate-sm { border-radius: var(--border-radius-sm); }
+  .rounded-corporate-md { border-radius: var(--border-radius-md); }
+  .rounded-corporate-lg { border-radius: var(--border-radius-lg); }
+  .rounded-corporate-xl { border-radius: var(--border-radius-xl); }
+  .rounded-corporate-2xl { border-radius: var(--border-radius-2xl); }
+
+  /* === SOMBRAS CORPORATIVAS === */
+  .shadow-corporate-sm { box-shadow: var(--shadow-sm); }
+  .shadow-corporate-md { box-shadow: var(--shadow-md); }
+  .shadow-corporate-lg { box-shadow: var(--shadow-lg); }
+  .shadow-corporate-xl { box-shadow: var(--shadow-xl); }
+  .shadow-corporate-elevated { box-shadow: var(--shadow-2xl); }
+
+  /* === TRANSICIONES CORPORATIVAS === */
+  .transition-corporate-fast { transition: all var(--transition-fast); }
+  .transition-corporate-normal { transition: all var(--transition-normal); }
+  .transition-corporate-slow { transition: all var(--transition-slow); }
+  .transition-corporate-bounce { transition: all var(--transition-bounce); }
+
+  /* Clases RTL específicas */
+  .rtl {
+    text-align: right;
+  }
+
+  .rtl .ltr-only {
+    display: none;
+  }
+
+  .ltr .rtl-only {
+    display: none;
+  }
+
+  /* Mejoras de legibilidad para texto RTL */
+  .rtl-text {
+    font-feature-settings: "liga" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Animaciones mejoradas para RTL */
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  .animate-slide-in-right {
+    animation: slide-in-right 0.3s ease-out;
+  }
+
+  .animate-slide-in-left {
+    animation: slide-in-left 0.3s ease-out;
+  }
+
+  /* Mejoras para scrollbar en RTL */
+  .rtl ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .rtl ::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+
+  .rtl ::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+  }
+
+  .rtl ::-webkit-scrollbar-thumb:hover {
+    background: #555;
+  }
+
+  /* Estilos para formularios RTL */
+  .rtl input[type="text"],
+  .rtl input[type="email"],
+  .rtl input[type="password"],
+  .rtl textarea {
+    text-align: right;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .rtl input[type="checkbox"],
+  .rtl input[type="radio"] {
+    margin-left: 8px;
+    margin-right: 0;
+  }
+
+  /* Botones direccionales */
+  .rtl .btn-icon-left {
+    margin-right: 8px;
+    margin-left: 0;
+  }
+
+  .rtl .btn-icon-right {
+    margin-left: 8px;
+    margin-right: 0;
+  }
+
+  /* Espaciado direccional */
+  .rtl .space-x-reverse > :not([hidden]) ~ :not([hidden]) {
+    --tw-space-x-reverse: 1;
+  }
+
+  /* Grid direccional */
+  .rtl .grid-flow-row-dense {
+    grid-auto-flow: row dense;
+  }
+}
+
+/* Soporte para usuarios con preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "menu": {
+    "main_navigation": "التنقل الرئيسي",
+    "user_menu": "قائمة المستخدم",
+    "settings_menu": "قائمة الإعدادات"
+  },
+  "breadcrumbs": {
+    "home": "الرئيسية",
+    "current_page": "الصفحة الحالية"
+  },
+  "tabs": {
+    "overview": "نظرة عامة",
+    "details": "التفاصيل",
+    "history": "التاريخ",
+    "settings": "الإعدادات"
+  },
+  "buttons": {
+    "navigate": "تنقل",
+    "go_back": "رجوع",
+    "continue": "متابعة",
+    "skip": "تخطي"
+  }
+}

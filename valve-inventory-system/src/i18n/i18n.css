@@ -1,0 +1,99 @@
+/* Estilos para soporte RTL (Right-to-Left) */
+
+/* Clase base para elementos RTL */
+.rtl {
+  direction: rtl;
+}
+
+/* Revertir márgenes y paddings para RTL */
+.rtl .ml-auto {
+  margin-left: 0 !important;
+  margin-right: auto !important;
+}
+
+.rtl .mr-auto {
+  margin-right: 0 !important;
+  margin-left: auto !important;
+}
+
+.rtl .pl-4 {
+  padding-left: 0 !important;
+  padding-right: 1rem !important;
+}
+
+.rtl .pr-4 {
+  padding-right: 0 !important;
+  padding-left: 1rem !important;
+}
+
+/* Ajuste de iconografía para RTL */
+.rtl .lucide-chevron-left::before {
+  content: "→";
+}
+
+.rtl .lucide-chevron-right::before {
+  content: "←";
+}
+
+/* Revertir orden de elementos flex para RTL */
+.rtl .flex {
+  flex-direction: row-reverse;
+}
+
+/* Ajustes para formularios RTL */
+.rtl input[type="text"],
+.rtl input[type="email"],
+.rtl input[type="password"],
+.rtl textarea,
+.rtl select {
+  text-align: right;
+}
+
+/* Ajuste de dropdowns para RTL */
+.rtl .dropdown-menu {
+  right: 0;
+  left: auto;
+}
+
+/* Ajustes para tooltips en RTL */
+.rtl .tooltip {
+  text-align: right;
+}
+
+/* Animaciones de transición apropiadas para RTL */
+.rtl .slide-in {
+  transform: translateX(100%);
+}
+
+.rtl .slide-in.active {
+  transform: translateX(0);
+}
+
+/* Estilos para indicadores de dirección de texto */
+.rtl-text {
+  text-align: right;
+  direction: rtl;
+}
+
+.ltr-text {
+  text-align: left;
+  direction: ltr;
+}
+
+/* Ajustes específicos para componentes de navegación */
+.rtl .breadcrumb-item:first-child {
+  margin-right: 0;
+}
+
+.rtl .breadcrumb-item:last-child {
+  margin-left: 0;
+}
+
+/* Mejoras para accesibilidad RTL */
+@media (prefers-reduced-motion: reduce) {
+  .rtl * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

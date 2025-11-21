@@ -1,0 +1,283 @@
+# Reglas de alertas para Microservicios Distribuidos
+
+groups:
+  - name: microservices.rules
+    interval: 30s
+    rules:
+      # === ALERTAS DE HTTP/RED ===
+      
+      # Alta tasa de errores HTTP
+      - alert: HighHTTPErrorRate
+        expr: |
+          (
+            rate(http_requests_total{status=~"5.."}[5m]) / 
+            rate(http_requests_total[5m])
+          ) * 100 > 5
+        for: 5m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "Alta tasa de errores HTTP detectada"
+          description: "La tasa de errores HTTP 5xx es del {{ $value | humanize }}% en el servicio {{ $labels.service }}"
+          runbook_url: "https://docs.company.com/runbooks/high-http-errors"
+
+      # Alta latencia
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95, 
+            rate(http_request_duration_seconds_bucket[5m])
+          ) > 2
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Alta latencia detectada"
+          description: "La latencia P95 es de {{ $value }}s en {{ $labels.job }}"
+          runbook_url: "https://docs.company.com/runbooks/high-latency"
+
+      # Circuit Breaker abierto
+      - alert: CircuitBreakerOpen
+        expr: circuit_breaker_open > 0
+        for: 2m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "Circuit Breaker abierto"
+          description: "El circuit breaker está abierto para el servicio {{ $labels.service }}"
+          runbook_url: "https://docs.company.com/runbooks/circuit-breaker"
+
+      # Rate limiting activo
+      - alert: RateLimitActive
+        expr: rate_limit_blocked_requests_total > 0
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Rate limiting activo"
+          description: "El rate limiting está bloqueando requests en {{ $labels.service }}"
+
+  - name: infrastructure.rules
+    interval: 30s
+    rules:
+      # === ALERTAS DE INFRAESTRUCTURA ===
+      
+      # Alto uso de CPU
+      - alert: HighCPUUsage
+        expr: |
+          100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 10m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Alto uso de CPU detectado"
+          description: "El uso de CPU es del {{ $value | humanize }}% en {{ $labels.instance }}"
+          runbook_url: "https://docs.company.com/runbooks/high-cpu"
+
+      # Alto uso de memoria
+      - alert: HighMemoryUsage
+        expr: |
+          (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / 
+          node_memory_MemTotal_bytes * 100 > 90
+        for: 10m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Alto uso de memoria detectado"
+          description: "El uso de memoria es del {{ $value | humanize }}% en {{ $labels.instance }}"
+          runbook_url: "https://docs.company.com/runbooks/high-memory"
+
+      # Pods en estado no Ready
+      - alert: PodNotReady
+        expr: kube_pod_status_ready{condition="false"} > 0
+        for: 5m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Pod no está en estado Ready"
+          description: "El pod {{ $labels.pod }} en namespace {{ $labels.namespace }} no está Ready"
+          runbook_url: "https://docs.company.com/runbooks/pod-not-ready"
+
+      # Pods reiniciándose frecuentemente
+      - alert: PodRestartingFrequently
+        expr: increase(kube_pod_container_status_restarts_total[1h]) > 5
+        for: 5m
+        labels:
+          severity: warning
+          team: devops
+        annotations:
+          summary: "Pod reiniciándose frecuentemente"
+          description: "El pod {{ $labels.pod }} se ha reiniciado {{ $value }} veces en la última hora"
+
+      # Escala mínima de pods no disponible
+      - alert: MinReplicasNotAvailable
+        expr: kube_deployment_status_replicas_available < kube_deployment_spec_replicas
+        for: 10m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Réplicas mínimas no disponibles"
+          description: "El deployment {{ $labels.deployment }} tiene {{ $value }} replicas disponibles de {{ $labels.spec_replicas }} esperadas"
+
+  - name: database.rules
+    interval: 30s
+    rules:
+      # === ALERTAS DE BASE DE DATOS ===
+      
+      # PostgreSQL down
+      - alert: PostgreSQLDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: database
+        annotations:
+          summary: "PostgreSQL está down"
+          description: "PostgreSQL instance {{ $labels.instance }} no está respondiendo"
+
+      # PostgreSQL demasiadas conexiones
+      - alert: PostgreSQLTooManyConnections
+        expr: pg_stat_database_numbackends / pg_settings_max_connections * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: database
+        annotations:
+          summary: "PostgreSQL con demasiadas conexiones"
+          description: "PostgreSQL tiene {{ $value | humanize }}% de conexiones usadas"
+
+      # Redis down
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: database
+        annotations:
+          summary: "Redis está down"
+          description: "Redis instance no está respondiendo"
+
+      # MongoDB down
+      - alert: MongoDBDown
+        expr: mongodb_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: database
+        annotations:
+          summary: "MongoDB está down"
+          description: "MongoDB instance no está respondiendo"
+
+  - name: security.rules
+    interval: 60s
+    rules:
+      # === ALERTAS DE SEGURIDAD ===
+      
+      # Múltiples intentos de login fallidos
+      - alert: MultipleFailedLogins
+        expr: increase(user_operations_total{operation="login", status="invalid_password"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "Múltiples intentos de login fallidos"
+          description: "{{ $value }} intentos de login fallidos en los últimos 5 minutos"
+
+      # Rate limiting excesivo
+      - alert: ExcessiveRateLimiting
+        expr: rate(rate_limit_blocked_requests_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "Rate limiting excesivo"
+          description: "Alto volumen de requests bloqueados por rate limiting"
+
+  - name: business.rules
+    interval: 60s
+    rules:
+      # === ALERTAS DE NEGOCIO ===
+      
+      # Caída en el número de usuarios activos
+      - alert: UserActivityDrop
+        expr: rate(active_users_total[1h]) < 0
+        for: 15m
+        labels:
+          severity: warning
+          team: product
+        annotations:
+          summary: "Caída en actividad de usuarios"
+          description: "La actividad de usuarios ha disminuido significativamente"
+
+      # Picos en operaciones específicas
+      - alert: UnusualOperationVolume
+        expr: |
+          (
+            rate(user_operations_total[5m]) - 
+            rate(user_operations_total[1h] offset 1h)
+          ) / rate(user_operations_total[1h] offset 1h) * 100 > 200
+        for: 10m
+        labels:
+          severity: warning
+          team: product
+        annotations:
+          summary: "Volumen inusual de operaciones"
+          description: "Aumento del {{ $value | humanize }}% en {{ $labels.operation }}"
+
+  - name: service-mesh.rules
+    interval: 30s
+    rules:
+      # === ALERTAS DE SERVICE MESH ===
+      
+      # Istio Pilot problems
+      - alert: IstioPilotDown
+        expr: up{job="istio-pilot"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Istio Pilot está down"
+          description: "Istio Pilot no está respondiendo en {{ $labels.instance }}"
+
+      # High request rate to external services
+      - alert: HighExternalServiceRequests
+        expr: |
+          sum by (destination_service_name) (
+            rate(istio_requests_total{source_service_name!="", destination_service_name!=""}[5m])
+          ) > 100
+        for: 10m
+        labels:
+          severity: warning
+          team: devops
+        annotations:
+          summary: "Alto volumen de requests a servicios externos"
+          description: "{{ $value | humanize }} requests/segundo a {{ $labels.destination_service_name }}"
+
+      # High 4xx error rate from external services
+      - alert: HighExternal4xxErrors
+        expr: |
+          (
+            sum by (destination_service_name) (
+              rate(istio_requests_total{destination_service_name!="", response_code=~"4.."}[5m])
+            ) /
+            sum by (destination_service_name) (
+              rate(istio_requests_total{destination_service_name!=""}[5m])
+            )
+          ) * 100 > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: devops
+        annotations:
+          summary: "Alta tasa de errores 4xx de servicios externos"
+          description: "Tasa de errores 4xx del {{ $value | humanize }}% de {{ $labels.destination_service_name }}"

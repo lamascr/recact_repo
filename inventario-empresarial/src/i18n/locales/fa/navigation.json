@@ -1,0 +1,23 @@
+{
+  "menu": {
+    "main_navigation": "ناوبری اصلی",
+    "user_menu": "منوی کاربر",
+    "settings_menu": "منوی تنظیمات"
+  },
+  "breadcrumbs": {
+    "home": "خانه",
+    "current_page": "صفحه فعلی"
+  },
+  "tabs": {
+    "overview": "نمای کلی",
+    "details": "جزئیات",
+    "history": "تاریخچه",
+    "settings": "تنظیمات"
+  },
+  "buttons": {
+    "navigate": "ناوبری",
+    "go_back": "بازگشت",
+    "continue": "ادامه",
+    "skip": "رد کردن"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "menu": {
+    "main_navigation": "ניווט ראשי",
+    "user_menu": "תפריט משתמש",
+    "settings_menu": "תפריט הגדרות"
+  },
+  "breadcrumbs": {
+    "home": "בית",
+    "current_page": "דף נוכחי"
+  },
+  "tabs": {
+    "overview": "סקירה כללית",
+    "details": "פרטים",
+    "history": "היסטוריה",
+    "settings": "הגדרות"
+  },
+  "buttons": {
+    "navigate": "נווט",
+    "go_back": "חזרה",
+    "continue": "המשך",
+    "skip": "דלג"
+  }
+}

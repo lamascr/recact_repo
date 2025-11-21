@@ -1,0 +1,188 @@
+graph TB
+    %% External Users and Systems
+    User[👤 Usuarios Externos]
+    ExternalAPI[🔌 APIs Externas]
+    
+    %% Load Balancer and Ingress
+    subgraph "🌐 Ingress Layer"
+        LB[⚖️ Load Balancer<br/>Nginx/HAProxy]
+        Ingress[🚪 Ingress Controller<br/>Nginx Ingress]
+        CertMgr[🔐 Cert Manager<br/>Let's Encrypt]
+    end
+    
+    %% API Gateway
+    subgraph "🚪 API Gateway Layer"
+        Gateway[🌐 API Gateway<br/>Node.js/Express<br/>Port 8080]
+    end
+    
+    %% Service Mesh
+    subgraph "🕸️ Service Mesh (Istio)"
+        IstioGW[🌐 Istio Gateway]
+        IstioVS[🔗 Virtual Services]
+        IstioDR[🛡️ Destination Rules]
+        IstioAuth[🔒 Auth Policies]
+    end
+    
+    %% Microservices
+    subgraph "🛠️ Microservices Layer"
+        UserSvc[👤 User Service<br/>Port 3001<br/>PostgreSQL + Redis]
+        InvSvc[📦 Inventory Service<br/>Port 3002<br/>PostgreSQL + Redis]
+        OrderSvc[🛒 Order Service<br/>Port 3003<br/>PostgreSQL + Redis]
+        NotifSvc[📧 Notification Service<br/>Port 3004<br/>PostgreSQL + SMTP]
+        AnalyticsSvc[📊 Analytics Service<br/>Port 3005<br/>MongoDB + PostgreSQL]
+        IoTSvc[📡 IoT Service<br/>Port 3006<br/>MongoDB + MQTT]
+    end
+    
+    %% Databases
+    subgraph "💾 Data Layer"
+        subgraph "PostgreSQL Cluster"
+            PGMaster[(🐘 PostgreSQL Master<br/>Port 5432)]
+            PGRepl1[(🐘 PostgreSQL Replica 1)]
+            PGRepl2[(🐘 PostgreSQL Replica 2)]
+        end
+        
+        subgraph "Redis Cluster"
+            RedisMaster[(🔴 Redis Master<br/>Port 6379)]
+            RedisRepl1[(🔴 Redis Replica 1)]
+            RedisRepl2[(🔴 Redis Replica 2)]
+        end
+        
+        subgraph "MongoDB Cluster"
+            MongoMaster[(🍃 MongoDB Master<br/>Port 27017)]
+            MongoRepl1[(🍃 MongoDB Replica 1)]
+            MongoRepl2[(🍃 MongoDB Replica 2)]
+        end
+    end
+    
+    %% Message Queue
+    subgraph "📨 Message Queue"
+        RabbitMQ[🐰 RabbitMQ<br/>AMQP]
+        Kafka[📡 Apache Kafka<br/>Event Streaming]
+    end
+    
+    %% Monitoring Stack
+    subgraph "📊 Observability Stack"
+        subgraph "Metrics"
+            Prometheus[📊 Prometheus<br/>Metrics Collection]
+            Grafana[📈 Grafana<br/>Dashboards]
+        end
+        
+        subgraph "Logging"
+            Elasticsearch[🔍 Elasticsearch<br/>Log Storage]
+            Logstash[📝 Logstash<br/>Log Processing]
+            Kibana[📋 Kibana<br/>Log Visualization]
+        end
+        
+        subgraph "Tracing"
+            Jaeger[🔍 Jaeger<br/>Distributed Tracing]
+        end
+    end
+    
+    %% Connections
+    
+    %% External to Ingress
+    User --> LB
+    ExternalAPI --> LB
+    LB --> Ingress
+    Ingress --> CertMgr
+    
+    %% Ingress to Gateway
+    Ingress --> Gateway
+    
+    %% Gateway to Service Mesh
+    Gateway --> IstioGW
+    IstioGW --> IstioVS
+    IstioVS --> IstioDR
+    IstioDR --> IstioAuth
+    
+    %% Service Mesh to Microservices
+    IstioAuth --> UserSvc
+    IstioAuth --> InvSvc
+    IstioAuth --> OrderSvc
+    IstioAuth --> NotifSvc
+    IstioAuth --> AnalyticsSvc
+    IstioAuth --> IoTSvc
+    
+    %% Microservices to Databases
+    UserSvc -.-> PGMaster
+    UserSvc -.-> RedisMaster
+    
+    InvSvc -.-> PGMaster
+    InvSvc -.-> RedisMaster
+    
+    OrderSvc -.-> PGMaster
+    OrderSvc -.-> RedisMaster
+    
+    NotifSvc -.-> PGMaster
+    NotifSvc -.-> RabbitMQ
+    
+    AnalyticsSvc -.-> PGMaster
+    AnalyticsSvc -.-> MongoMaster
+    AnalyticsSvc -.-> Kafka
+    
+    IoTSvc -.-> MongoMaster
+    IoTSvc -.-> RedisMaster
+    IoTSvc -.-> Kafka
+    IoTSvc -.-> RabbitMQ
+    
+    %% Database Replications
+    PGMaster -.->|Replication| PGRepl1
+    PGMaster -.->|Replication| PGRepl2
+    
+    RedisMaster -.->|Replication| RedisRepl1
+    RedisMaster -.->|Replication| RedisRepl2
+    
+    MongoMaster -.->|Replication| MongoRepl1
+    MongoMaster -.->|Replication| MongoRepl2
+    
+    %% Message Queue to Services
+    AnalyticsSvc -.-> Kafka
+    IoTSvc -.-> Kafka
+    NotifSvc -.-> RabbitMQ
+    
+    %% Monitoring Connections
+    UserSvc -.->|Metrics| Prometheus
+    InvSvc -.->|Metrics| Prometheus
+    OrderSvc -.->|Metrics| Prometheus
+    NotifSvc -.->|Metrics| Prometheus
+    AnalyticsSvc -.->|Metrics| Prometheus
+    IoTSvc -.->|Metrics| Prometheus
+    Gateway -.->|Metrics| Prometheus
+    
+    Prometheus -.-> Grafana
+    
+    %% Logging Connections
+    UserSvc -.->|Logs| Logstash
+    InvSvc -.->|Logs| Logstash
+    OrderSvc -.->|Logs| Logstash
+    NotifSvc -.->|Logs| Logstash
+    AnalyticsSvc -.->|Logs| Logstash
+    IoTSvc -.->|Logs| Logstash
+    
+    Logstash -.-> Elasticsearch
+    Elasticsearch -.-> Kibana
+    
+    %% Tracing Connections
+    Gateway -.->|Traces| Jaeger
+    UserSvc -.->|Traces| Jaeger
+    InvSvc -.->|Traces| Jaeger
+    OrderSvc -.->|Traces| Jaeger
+    NotifSvc -.->|Traces| Jaeger
+    AnalyticsSvc -.->|Traces| Jaeger
+    IoTSvc -.->|Traces| Jaeger
+    
+    %% Styling
+    classDef userLayer fill:#e1f5fe
+    classDef gatewayLayer fill:#f3e5f5
+    classDef serviceLayer fill:#e8f5e8
+    classDef dataLayer fill:#fff3e0
+    classDef monitoringLayer fill:#fce4ec
+    classDef meshLayer fill:#f1f8e9
+    
+    class User,ExternalAPI userLayer
+    class LB,Ingress,CertMgr gatewayLayer
+    class Gateway gatewayLayer
+    class IstioGW,IstioVS,IstioDR,IstioAuth meshLayer
+    class UserSvc,InvSvc,OrderSvc,NotifSvc,AnalyticsSvc,IoTSvc serviceLayer
+    class PGMaster,PGRepl1,PGRepl2,RedisMaster,RedisRepl1,RedisRepl2,MongoMaster,MongoRepl1,MongoRepl2,RabbitMQ,Kafka dataLayer
+    class Prometheus,Grafana,Elasticsearch,Logstash,Kibana,Jaeger monitoringLayer

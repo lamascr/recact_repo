@@ -1,0 +1,70 @@
+# MQTT Exporter Configuration
+# Configuration file for MQTT metrics exporter
+
+# MQTT Broker Connection
+mqtt:
+  # Broker addresses
+  brokers:
+    - "mqtt-broker-1:1883"
+    - "mqtt-broker-2:1884"
+    - "mqtt-broker-3:1885"
+  
+  # Connection settings
+  connection:
+    client_id: "mqtt-exporter"
+    keepalive: 60
+    clean_session: true
+    
+  # Authentication (optional)
+  # username: "exporter"
+  # password: "password"
+
+# Metrics Configuration
+metrics:
+  # Topic patterns to monitor
+  topics:
+    - "factory/+/line/+/station/+/sensor/+/data"
+    - "factory/+/line/+/machine/+/status"
+    - "factory/+/inventory/+/stock/#"
+    - "factory/+/maintenance/+/alerts"
+    - "status/cluster/#"
+    
+  # Metrics collection intervals (seconds)
+  intervals:
+    connection_metrics: 30
+    message_metrics: 15
+    system_metrics: 60
+    
+  # Performance thresholds
+  thresholds:
+    max_connections: 10000
+    max_message_rate: 50000  # messages per second
+    max_memory_usage: 2147483648  # 2GB in bytes
+
+# Prometheus Configuration
+prometheus:
+  port: 9235
+  path: "/metrics"
+  
+  # Metric naming
+  naming:
+    prefix: "mqtt_"
+    include_broker_label: true
+    include_topic_label: true
+    
+  # Aggregation
+  aggregation:
+    window_size: 300  # 5 minutes
+    percentiles: [50, 95, 99]
+
+# Logging
+logging:
+  level: "info"
+  format: "json"
+  output: "stdout"
+  
+# Health Check
+health:
+  enabled: true
+  port: 8080
+  endpoint: "/health"

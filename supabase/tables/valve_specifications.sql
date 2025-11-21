@@ -1,0 +1,21 @@
+CREATE TABLE valve_specifications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    product_id UUID REFERENCES valve_products(id) ON DELETE CASCADE,
+    standard_ansi BOOLEAN DEFAULT false,
+    standard_iso BOOLEAN DEFAULT false,
+    standard_api BOOLEAN DEFAULT false,
+    standard_din BOOLEAN DEFAULT false,
+    certification_iso9001 BOOLEAN DEFAULT false,
+    certification_ce BOOLEAN DEFAULT false,
+    certification_api BOOLEAN DEFAULT false,
+    certification_sil BOOLEAN DEFAULT false,
+    fire_safe_api607 BOOLEAN DEFAULT false,
+    heat_number VARCHAR(100),
+    serial_number VARCHAR(100),
+    lot_number VARCHAR(100),
+    manufacturing_date DATE,
+    warranty_months INTEGER DEFAULT 12,
+    maintenance_interval_months INTEGER,
+    weight_kg DECIMAL(10,2),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);

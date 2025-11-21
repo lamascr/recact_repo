@@ -1,0 +1,481 @@
+# Configuración Principal de la Base de Datos Distribuida
+# Sistema de Geo-Replication PostgreSQL
+
+# ==========================================
+# CONFIGURACIÓN DE NODOS Y REGIONES
+# ==========================================
+
+global:
+  project_name: "distributed_db_geo_replication"
+  version: "1.0.0"
+  environment: "production"
+  timezone: "UTC"
+  
+  # Configuración de red
+  network:
+    private_subnet_cidr: "10.0.0.0/16"
+    allowed_external_ips: []
+    ssl_enabled: true
+    certificate_path: "/etc/ssl/certs/database.crt"
+    private_key_path: "/etc/ssl/private/database.key"
+
+# ==========================================
+# CONFIGURACIÓN DE REPLICACIÓN
+# ==========================================
+
+replication:
+  # Configuración principal
+  primary:
+    region: "us-east-1"
+    zone: "us-east-1a"
+    instance_type: "db.r5.xlarge"
+    storage_type: "gp3"
+    storage_size_gb: 500
+    storage_iops: 10000
+    backup_retention_days: 30
+    multi_az: true
+    
+    # Configuración PostgreSQL
+    postgres_config:
+      max_connections: 200
+      shared_buffers: "2GB"
+      effective_cache_size: "6GB"
+      maintenance_work_mem: "512MB"
+      checkpoint_completion_target: 0.9
+      wal_buffers: "64MB"
+      default_statistics_target: 100
+      random_page_cost: 1.1
+      effective_io_concurrency: 200
+      
+      # Configuración de replicación
+      max_wal_senders: 10
+      wal_level: "logical"
+      max_replication_slots: 10
+      hot_standby: "on"
+      hot_standby_feedback: "off"
+      
+      # Performance tuning
+      shared_preload_libraries: "pg_stat_statements"
+      pg_stat_statements.track: "all"
+      track_activity_query_size: 1024
+      log_min_duration_statement: 1000
+      log_checkpoints: "on"
+      log_connections: "on"
+      log_disconnections: "on"
+      log_lock_waits: "on"
+      
+  # Configuración de réplicas de lectura
+  replicas:
+    - name: "read-replica-us-west"
+      region: "us-west-2"
+      zone: "us-west-2a"
+      instance_type: "db.r5.large"
+      storage_type: "gp3"
+      storage_size_gb: 500
+      storage_iops: 5000
+      priority: 1
+      lag_threshold_ms: 1000
+      
+    - name: "read-replica-eu-west"
+      region: "eu-west-1"
+      zone: "eu-west-1a"
+      instance_type: "db.r5.large"
+      storage_type: "gp3"
+      storage_size_gb: 500
+      storage_iops: 5000
+      priority: 2
+      lag_threshold_ms: 2000
+      
+    - name: "read-replica-ap-southeast"
+      region: "ap-southeast-1"
+      zone: "ap-southeast-1a"
+      instance_type: "db.r5.large"
+      storage_type: "gp3"
+      storage_size_gb: 500
+      storage_iops: 5000
+      priority: 3
+      lag_threshold_ms: 3000
+      
+    - name: "read-replica-sa-east"
+      region: "sa-east-1"
+      zone: "sa-east-1a"
+      instance_type: "db.r5.large"
+      storage_type: "gp3"
+      storage_size_gb: 500
+      storage_iops: 5000
+      priority: 4
+      lag_threshold_ms: 5000
+
+  # Configuración de replicación
+  settings:
+    synchronous_commit: "remote_apply"
+    max_standby_streaming_delay: 30s
+    wal_receiver_status_interval: 10s
+    hot_standby: "on"
+    hot_standby_feedback: "off"
+    wal_sender_timeout: 60s
+    wal_receiver_timeout: 60s
+    
+    # Configuración de conflictos
+    conflict_resolution:
+      strategy: "timestamp_priority"  # timestamp_priority, priority_region, manual
+      max_conflict_retries: 3
+      conflict_timeout_seconds: 300
+      audit_conflicts: true
+
+# ==========================================
+# CONFIGURACIÓN DE SHARDING
+# ==========================================
+
+sharding:
+  enabled: true
+  strategy: "hash"  # hash, range, list
+  
+  # Configuración de shards
+  shards:
+    total_shards: 16
+    replica_factor: 3  # Número de copias por shard
+    
+    # Distribución por región
+    regional_distribution:
+      us-east-1: [0, 1, 2, 3]    # Primario + 2 réplicas
+      us-west-2: [4, 5, 6]       # 3 shards
+      eu-west-1: [7, 8, 9]       # 3 shards
+      ap-southeast-1: [10, 11, 12] # 3 shards
+      sa-east-1: [13, 14, 15]    # 3 shards
+    
+    # Rebalanceo automático
+    auto_rebalancing:
+      enabled: true
+      threshold_cpu_percent: 80
+      threshold_memory_percent: 85
+      rebalancing_interval_hours: 6
+      max_concurrent_rebalancing: 2
+      
+    # Configuración de tablas particionadas
+    partitioned_tables:
+      - table_name: "user_events"
+        partition_key: "user_id"
+        type: "hash"
+        partitions: 32
+        
+      - table_name: "transactions"
+        partition_key: "created_at"
+        type: "range"
+        interval: "P1D"  # Partition per day
+        
+      - table_name: "logs"
+        partition_key: "timestamp"
+        type: "range"
+        interval: "P1H"  # Partition per hour
+
+# ==========================================
+# CONFIGURACIÓN DE BACKUP
+# ==========================================
+
+backup:
+  # Configuración de backups completos
+  full_backups:
+    enabled: true
+    schedule: "0 2 * * *"  # Daily at 2 AM UTC
+    retention_days: 30
+    compression: "gzip"
+    encryption: "aes256"
+    
+  # Configuración de backups incrementales
+  incremental_backups:
+    enabled: true
+    schedule: "*/15 * * * *"  # Every 15 minutes
+    wal_archive: true
+    retention_wal_files: 1000
+    
+  # Configuración de cross-region backup
+  cross_region_backup:
+    enabled: true
+    regions:
+      - "us-west-2"
+      - "eu-west-1"
+      - "ap-southeast-1"
+    replication_lag_threshold: 300  # seconds
+    
+  # Configuración de restore
+  restore:
+    point_in_time_recovery: true
+    max_pitr_retention_days: 7
+    validate_after_restore: true
+
+# ==========================================
+# CONFIGURACIÓN DE MONITOREO
+# ==========================================
+
+monitoring:
+  # Health checks
+  health_checks:
+    enabled: true
+    interval_seconds: 30
+    timeout_seconds: 10
+    failure_threshold: 3
+    success_threshold: 2
+    
+    # Métricas a verificar
+    checks:
+      - name: "connection_check"
+        sql: "SELECT 1;"
+        
+      - name: "replication_lag"
+        sql: "SELECT EXTRACT(EPOCH FROM (now() - pg_last_xact_replay_timestamp())) as lag_seconds;"
+        threshold: 5.0
+        
+      - name: "wal_disk_usage"
+        sql: "SELECT pg_walfile_name(pg_current_wal_lsn()), pg_walfile_name('000000010000000000000010')::text as oldest_file;"
+        threshold: 0.9
+        
+  # Alertas
+  alerts:
+    enabled: true
+    email_notifications:
+      smtp_server: "smtp.example.com"
+      smtp_port: 587
+      username: "alerts@example.com"
+      recipients:
+        - "admin@example.com"
+        - "dba@example.com"
+        
+    slack_notifications:
+      webhook_url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+      channel: "#database-alerts"
+      
+  # Dashboard
+  dashboard:
+    enabled: true
+    port: 8080
+    host: "0.0.0.0"
+    refresh_interval: 5  # seconds
+    
+    # Métricas a mostrar
+    metrics:
+      - "replication_lag"
+      - "connections_active"
+      - "cpu_utilization"
+      - "memory_utilization"
+      - "disk_utilization"
+      - "queries_per_second"
+      - "slow_queries_count"
+      - "cache_hit_ratio"
+
+# ==========================================
+# CONFIGURACIÓN DE OPTIMIZACIÓN DE CONSULTAS
+# ==========================================
+
+query_optimization:
+  # Configuración de cache
+  caching:
+    enabled: true
+    cache_size_mb: 1024
+    cache_ttl_seconds: 3600
+    max_cache_entries: 10000
+    
+    # Cache por región
+    regional_cache:
+      enabled: true
+      ttl_multipliers:
+        "us-east-1": 1.0      # Base TTL
+        "us-west-2": 1.2      # 20% más TTL
+        "eu-west-1": 1.1      # 10% más TTL
+        "ap-southeast-1": 1.5 # 50% más TTL
+        "sa-east-1": 1.8      # 80% más TTL
+        
+  # Configuración de índices
+  indexing:
+    automatic_index_creation: true
+    index_maintenance: true
+    
+    # Índices recomendados por región
+    regional_indexes:
+      us-east-1:
+        - "CREATE INDEX CONCURRENTLY idx_users_region_us ON users(region) WHERE region = 'us-east-1';"
+        - "CREATE INDEX CONCURRENTLY idx_transactions_date_us ON transactions(created_at) WHERE created_at >= current_date - 30;"
+        
+      us-west-2:
+        - "CREATE INDEX CONCURRENTLY idx_users_region_west ON users(region) WHERE region = 'us-west-2';"
+        - "CREATE INDEX CONCURRENTLY idx_transactions_date_west ON transactions(created_at) WHERE created_at >= current_date - 30;"
+        
+      eu-west-1:
+        - "CREATE INDEX CONCURRENTLY idx_users_region_eu ON users(region) WHERE region = 'eu-west-1';"
+        - "CREATE INDEX CONCURRENTLY idx_transactions_date_eu ON transactions(created_at) WHERE created_at >= current_date - 30;"
+        
+  # Query performance tracking
+  performance_tracking:
+    slow_query_threshold_ms: 1000
+    track_query_plan: true
+    track_io_timing: true
+    
+    # Análisis de patrones
+    pattern_analysis:
+      enabled: true
+      analysis_interval_hours: 24
+      top_queries_limit: 100
+
+# ==========================================
+# CONFIGURACIÓN DE SEGURIDAD
+# ==========================================
+
+security:
+  # Autenticación
+  authentication:
+    ssl_required: true
+    client_cert_required: true
+    
+    # Roles y permisos
+    roles:
+      admin:
+        privileges: ["ALL"]
+        regions: ["all"]
+        
+      read_only:
+        privileges: ["SELECT"]
+        regions: ["us-east-1", "us-west-2", "eu-west-1", "ap-southeast-1", "sa-east-1"]
+        
+      regional_admin:
+        privileges: ["ALL"]
+        regions: ["us-east-1"]  # Configurable por región
+        
+  # Auditoría
+  audit:
+    enabled: true
+    log_level: "info"
+    log_file: "/var/log/postgresql/audit.log"
+    
+    # Eventos a auditar
+    audit_events:
+      - "CONNECT"
+      - "DISCONNECT"
+      - "DDL"
+      - "DML"
+      - "ROLE"
+      
+  # Encriptación
+  encryption:
+    data_at_rest: "AES-256"
+    data_in_transit: "TLS-1.3"
+    key_rotation_days: 90
+    
+    # Configuración SSL
+    ssl_config:
+      ssl_mode: "require"
+      ssl_ciphers: "ECDHE+AESGCM:ECDHE+CHACHA20:DHE+AESGCM:DHE+CHACHA20:!aNULL:!MD5:!DSS"
+      ssl_prefer_server_ciphers: true
+
+# ==========================================
+# CONFIGURACIÓN DE MANTENIMIENTO
+# ==========================================
+
+maintenance:
+  # Vacío automático
+  vacuum:
+    enabled: true
+    schedule: "0 3 * * 0"  # Sunday 3 AM UTC
+    autovacuum: true
+    
+  # Análisis de estadísticas
+  analyze:
+    schedule: "0 4 * * *"  # Daily 4 AM UTC
+    
+  # Rebuild de índices
+  index_rebuild:
+    schedule: "0 5 * * 0"  # Sunday 5 AM UTC
+    threshold_fragmentation: 30  # percent
+    
+  # Limpieza de logs
+  log_cleanup:
+    schedule: "0 6 * * 0"  # Sunday 6 AM UTC
+    retention_days: 30
+    
+  # Actualización de metadatos
+  metadata_update:
+    schedule: "0 1 * * *"  # Daily 1 AM UTC
+
+# ==========================================
+# CONFIGURACIÓN DE PERFORMANCE
+# ==========================================
+
+performance:
+  # Configuración de conexiones
+  connection_pooling:
+    enabled: true
+    pool_size: 20
+    max_connections: 200
+    connection_timeout: 30
+    
+  # Configuración de memoria
+  memory_management:
+    shared_buffers: "2GB"
+    work_mem: "256MB"
+    maintenance_work_mem: "512MB"
+    effective_cache_size: "6GB"
+    
+  # Configuración de escritura
+  write_optimization:
+    checkpoint_timeout: 10min
+    checkpoint_completion_target: 0.9
+    wal_buffers: "64MB"
+    max_wal_size: "2GB"
+    min_wal_size: "1GB"
+    
+  # Configuración de parallelism
+  parallelism:
+    max_parallel_workers: 8
+    max_parallel_workers_per_gather: 4
+    parallel_tuple_cost: 0.1
+    parallel_setup_cost: 1000
+
+# ==========================================
+# CONFIGURACIÓN DE LOGGING
+# ==========================================
+
+logging:
+  # Configuración de logs
+  log_level: "info"
+  log_format: "csv"
+  log_destination: "csvlog"
+  
+  # Archivos de log
+  log_files:
+    postgres: "/var/log/postgresql/postgresql.log"
+    replication: "/var/log/postgresql/replication.log"
+    slow_queries: "/var/log/postgresql/slow_queries.log"
+    errors: "/var/log/postgresql/error.log"
+    
+  # Rotación de logs
+  log_rotation:
+    size: "100MB"
+    age: "7d"
+    count: 10
+    
+  # Configuración específica
+  log_min_messages: "info"
+  log_error_verbosity: "default"
+  log_statement: "mod"
+  log_duration: true
+  log_line_prefix: "%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h "
+
+# ==========================================
+# VARIABLES DE ENTORNO
+# ==========================================
+
+# Credenciales de base de datos
+DB_PASSWORD: "${DB_PASSWORD}"
+DB_REPLICA_PASSWORD: "${DB_REPLICA_PASSWORD}"
+
+# Configuración SSL
+SSL_CERT_PATH: "${SSL_CERT_PATH}"
+SSL_KEY_PATH: "${SSL_KEY_PATH}"
+
+# Configuración de notificaciones
+SMTP_PASSWORD: "${SMTP_PASSWORD}"
+SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL}"
+
+# Configuración de backup
+AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
+AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
+AWS_REGION: "${AWS_REGION}"

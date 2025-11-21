@@ -1,0 +1,247 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: microservices-gateway
+  namespace: microservices
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+    - "*"
+  - port:
+      number: 443
+      name: https
+      protocol: HTTPS
+    tls:
+      mode: SIMPLE
+      credentialName: tls-secret
+    hosts:
+    - "*"
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: api-gateway-vs
+  namespace: microservices
+spec:
+  hosts:
+  - "*"
+  gateways:
+  - microservices-gateway
+  http:
+  - match:
+    - uri:
+        prefix: "/api/"
+    route:
+    - destination:
+        host: api-gateway-service
+        port:
+          number: 8080
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+      retryOn: 5xx,connect-failure,refused-stream
+  - match:
+    - uri:
+        prefix: "/health"
+    route:
+    - destination:
+        host: api-gateway-service
+        port:
+          number: 8080
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: api-gateway-dr
+  namespace: microservices
+spec:
+  host: api-gateway-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+        maxRetries: 3
+    outlierDetection:
+      consecutiveErrors: 5
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    loadBalancer:
+      simple: LEAST_CONN
+  portLevelSettings:
+  - port:
+      number: 8080
+    connectionPool:
+      tcp:
+        maxConnections: 100
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: ServiceEntry
+metadata:
+  name: external-services
+  namespace: microservices
+spec:
+  hosts:
+  - database.example.com
+  - api.external-service.com
+  ports:
+  - number: 443
+    name: https
+    protocol: HTTPS
+  - number: 80
+    name: http
+    protocol: HTTP
+  location: MESH_EXTERNAL
+  resolution: DNS
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: microservices
+spec:
+  mtls:
+    mode: STRICT
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: AuthorizationPolicy
+metadata:
+  name: user-service-authz
+  namespace: microservices
+spec:
+  selector:
+    matchLabels:
+      app: user-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/microservices/sa/api-gateway"]
+    to:
+    - operation:
+        methods: ["GET", "POST", "PUT", "DELETE"]
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: Sidecar
+metadata:
+  name: user-service-sidecar
+  namespace: microservices
+spec:
+  workloadSelector:
+    labels:
+      app: user-service
+  ingress:
+  - port:
+      number: 3001
+      name: http
+      protocol: HTTP
+    defaultEndpoint: 127.0.0.1:3001
+  egress:
+  - hosts:
+    - "./inventory-service"
+    - "./order-service"
+    - "./notification-service"
+    - "redis"
+    - "postgres"
+    - "istio-system/istio-telemetry"
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: Sidecar
+metadata:
+  name: inventory-service-sidecar
+  namespace: microservices
+spec:
+  workloadSelector:
+    labels:
+      app: inventory-service
+  ingress:
+  - port:
+      number: 3002
+      name: http
+      protocol: HTTP
+    defaultEndpoint: 127.0.0.1:3002
+  egress:
+  - hosts:
+    - "./user-service"
+    - "./order-service"
+    - "./analytics-service"
+    - "redis"
+    - "postgres"
+    - "istio-system/istio-telemetry"
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: Sidecar
+metadata:
+  name: iot-service-sidecar
+  namespace: microservices
+spec:
+  workloadSelector:
+    labels:
+      app: iot-service
+  ingress:
+  - port:
+      number: 3006
+      name: http
+      protocol: HTTP
+  - port:
+      number: 1883
+      name: mqtt
+      protocol: TCP
+    defaultEndpoint: 127.0.0.1:3006
+  egress:
+  - hosts:
+    - "./analytics-service"
+    - "./notification-service"
+    - "mongodb"
+    - "redis"
+    - "istio-system/istio-telemetry"
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: Telemetry
+metadata:
+  name: metrics-telemetry
+  namespace: microservices
+spec:
+  metrics:
+  - providers:
+    - name: prometheus
+  - overrides:
+    - match:
+        metric: ALL_METRICS
+      tagOverrides:
+        destination_service_name:
+          value: "{{.destination_service_name | default \"unknown\"}}"
+        destination_service_namespace:
+          value: "{{.destination_service_namespace | default \"unknown\"}}"
+
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: Telemetry
+metadata:
+  name: access-logging
+  namespace: microservices
+spec:
+  accessLogging:
+  - providers:
+    - name: otel
+  match:
+    mode: CLIENT

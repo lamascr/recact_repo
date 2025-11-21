@@ -1,0 +1,652 @@
+# Configuración de Regiones y Nodos Geográficos
+# Sistema de Geo-Replication PostgreSQL
+
+# ==========================================
+# DEFINICIÓN DE REGIONES
+# ==========================================
+
+regions:
+  # Región Primaria (US East)
+  us-east-1:
+    display_name: "US East (N. Virginia)"
+    timezone: "America/New_York"
+    primary: true
+    priority: 1
+    
+    # Configuración de red
+    network:
+      vpc_id: "vpc-primary"
+      subnet_id: "subnet-primary"
+      security_group_id: "sg-primary"
+      availability_zones: ["us-east-1a", "us-east-1b", "us-east-1c"]
+      
+    # Configuración de recursos
+    resources:
+      instance_type: "db.r5.xlarge"
+      storage:
+        type: "gp3"
+        size_gb: 500
+        iops: 10000
+        throughput_mbps: 500
+        
+    # Configuración de backup
+    backup:
+      retention_days: 30
+      window_start: "02:00"
+      window_end: "04:00"
+      cross_region_enabled: true
+      cross_region_replicas: ["us-west-2", "eu-west-1"]
+      
+    # Configuración de monitoreo
+    monitoring:
+      enhanced_monitoring: true
+      cloudwatch_metrics: true
+      performance_insights: true
+      alarm_actions: ["email", "slack"]
+      
+    # Configuración de mantenimiento
+    maintenance:
+      preferred_maintenance_window: "sun:04:00-sun:05:00"
+      auto_minor_version_upgrade: true
+      
+    # Latencias esperadas (en milisegundos)
+    latencies:
+      to_us-west-2: 70
+      to_eu-west-1: 85
+      to_ap-southeast-1: 180
+      to_sa-east-1: 120
+      
+    # Configuración de optimización por región
+    optimization:
+      cache_ttl_multiplier: 1.0
+      query_timeout_seconds: 30
+      connection_pool_size: 20
+      
+    # Configuración de sharding
+    shards:
+      primary_range: [0, 3]
+      replica_ranges:
+        - [4, 5]
+        - [6, 7]
+      load_factor: 1.0
+      
+  # Región US West (Leer Réplica)
+  us-west-2:
+    display_name: "US West (Oregon)"
+    timezone: "America/Los_Angeles"
+    primary: false
+    priority: 2
+    
+    network:
+      vpc_id: "vpc-us-west"
+      subnet_id: "subnet-us-west"
+      security_group_id: "sg-us-west"
+      availability_zones: ["us-west-2a", "us-west-2b", "us-west-2c"]
+      
+    resources:
+      instance_type: "db.r5.large"
+      storage:
+        type: "gp3"
+        size_gb: 500
+        iops: 5000
+        throughput_mbps: 250
+        
+    backup:
+      retention_days: 14
+      window_start: "02:00"
+      window_end: "04:00"
+      cross_region_enabled: true
+      cross_region_replicas: ["us-east-1", "eu-west-1"]
+      
+    monitoring:
+      enhanced_monitoring: true
+      cloudwatch_metrics: true
+      performance_insights: true
+      alarm_actions: ["email", "slack"]
+      
+    maintenance:
+      preferred_maintenance_window: "sun:04:00-sun:05:00"
+      auto_minor_version_upgrade: true
+      
+    latencies:
+      to_us-east-1: 70
+      to_eu-west-1: 150
+      to_ap-southeast-1: 190
+      to_sa-east-1: 180
+      
+    optimization:
+      cache_ttl_multiplier: 1.2
+      query_timeout_seconds: 35
+      connection_pool_size: 15
+      
+    shards:
+      primary_range: [4, 7]
+      replica_ranges:
+        - [8, 9]
+        - [10, 11]
+      load_factor: 0.8
+      
+  # Región Europe West (Leer Réplica)
+  eu-west-1:
+    display_name: "Europe West (Ireland)"
+    timezone: "Europe/Dublin"
+    primary: false
+    priority: 3
+    
+    network:
+      vpc_id: "vpc-eu-west"
+      subnet_id: "subnet-eu-west"
+      security_group_id: "sg-eu-west"
+      availability_zones: ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
+      
+    resources:
+      instance_type: "db.r5.large"
+      storage:
+        type: "gp3"
+        size_gb: 500
+        iops: 5000
+        throughput_mbps: 250
+        
+    backup:
+      retention_days: 14
+      window_start: "02:00"
+      window_end: "04:00"
+      cross_region_enabled: true
+      cross_region_replicas: ["us-east-1", "ap-southeast-1"]
+      
+    monitoring:
+      enhanced_monitoring: true
+      cloudwatch_metrics: true
+      performance_insights: true
+      alarm_actions: ["email", "slack"]
+      
+    maintenance:
+      preferred_maintenance_window: "sun:04:00-sun:05:00"
+      auto_minor_version_upgrade: true
+      
+    latencies:
+      to_us-east-1: 85
+      to_us-west-2: 150
+      to_ap-southeast-1: 190
+      to_sa-east-1: 220
+      
+    optimization:
+      cache_ttl_multiplier: 1.1
+      query_timeout_seconds: 40
+      connection_pool_size: 15
+      
+    shards:
+      primary_range: [8, 11]
+      replica_ranges:
+        - [12, 13]
+        - [14, 15]
+      load_factor: 0.7
+      
+  # Región Asia Pacific (Leer Réplica)
+  ap-southeast-1:
+    display_name: "Asia Pacific (Singapore)"
+    timezone: "Asia/Singapore"
+    primary: false
+    priority: 4
+    
+    network:
+      vpc_id: "vpc-ap-southeast"
+      subnet_id: "subnet-ap-southeast"
+      security_group_id: "sg-ap-southeast"
+      availability_zones: ["ap-southeast-1a", "ap-southeast-1b", "ap-southeast-1c"]
+      
+    resources:
+      instance_type: "db.r5.large"
+      storage:
+        type: "gp3"
+        size_gb: 500
+        iops: 5000
+        throughput_mbps: 250
+        
+    backup:
+      retention_days: 14
+      window_start: "02:00"
+      window_end: "04:00"
+      cross_region_enabled: true
+      cross_region_replicas: ["us-east-1", "sa-east-1"]
+      
+    monitoring:
+      enhanced_monitoring: true
+      cloudwatch_metrics: true
+      performance_insights: true
+      alarm_actions: ["email", "slack"]
+      
+    maintenance:
+      preferred_maintenance_window: "sun:04:00-sun:05:00"
+      auto_minor_version_upgrade: true
+      
+    latencies:
+      to_us-east-1: 180
+      to_us-west-2: 190
+      to_eu-west-1: 190
+      to_sa-east-1: 280
+      
+    optimization:
+      cache_ttl_multiplier: 1.5
+      query_timeout_seconds: 45
+      connection_pool_size: 12
+      
+    shards:
+      primary_range: [12, 13]
+      replica_ranges:
+        - [14, 15]
+        - [0, 1]
+      load_factor: 0.6
+      
+  # Región South America East (Leer Réplica)
+  sa-east-1:
+    display_name: "South America East (São Paulo)"
+    timezone: "America/Sao_Paulo"
+    primary: false
+    priority: 5
+    
+    network:
+      vpc_id: "vpc-sa-east"
+      subnet_id: "subnet-sa-east"
+      security_group_id: "sg-sa-east"
+      availability_zones: ["sa-east-1a", "sa-east-1b", "sa-east-1c"]
+      
+    resources:
+      instance_type: "db.r5.large"
+      storage:
+        type: "gp3"
+        size_gb: 500
+        iops: 5000
+        throughput_mbps: 250
+        
+    backup:
+      retention_days: 14
+      window_start: "02:00"
+      window_end: "04:00"
+      cross_region_enabled: true
+      cross_region_replicas: ["us-east-1", "eu-west-1"]
+      
+    monitoring:
+      enhanced_monitoring: true
+      cloudwatch_metrics: true
+      performance_insights: true
+      alarm_actions: ["email", "slack"]
+      
+    maintenance:
+      preferred_maintenance_window: "sun:04:00-sun:05:00"
+      auto_minor_version_upgrade: true
+      
+    latencies:
+      to_us-east-1: 120
+      to_us-west-2: 180
+      to_eu-west-1: 220
+      to_ap-southeast-1: 280
+      
+    optimization:
+      cache_ttl_multiplier: 1.8
+      query_timeout_seconds: 50
+      connection_pool_size: 10
+      
+    shards:
+      primary_range: [14, 15]
+      replica_ranges:
+        - [0, 1]
+        - [2, 3]
+      load_factor: 0.5
+
+# ==========================================
+# CONFIGURACIÓN DE ROUTING GEOGRÁFICO
+# ==========================================
+
+geographic_routing:
+  # Configuración de health-based routing
+  health_based_routing:
+    enabled: true
+    health_check_interval: 30  # seconds
+    failure_threshold: 3
+    success_threshold: 2
+    timeout: 10  # seconds
+    
+  # Configuración de latency-based routing
+  latency_based_routing:
+    enabled: true
+    latency_weights:
+      primary: 1.0
+      secondary: 1.2
+      tertiary: 1.5
+      
+  # Configuración de load-based routing
+  load_based_routing:
+    enabled: true
+    max_cpu_threshold: 80  # percent
+    max_memory_threshold: 85  # percent
+    max_connection_threshold: 80  # percent
+    
+  # Configuración de geolocation routing
+  geolocation_routing:
+    enabled: true
+    
+    # Mapeo de IPs a regiones (simplificado)
+    ip_to_region:
+      "192.168.1.0/24": "us-east-1"
+      "192.168.2.0/24": "us-west-2"
+      "192.168.3.0/24": "eu-west-1"
+      "192.168.4.0/24": "ap-southeast-1"
+      "192.168.5.0/24": "sa-east-1"
+      
+    # Mapeo de países a regiones
+    country_to_region:
+      "US": "us-east-1"
+      "CA": "us-east-1"
+      "BR": "sa-east-1"
+      "MX": "us-east-1"
+      "GB": "eu-west-1"
+      "DE": "eu-west-1"
+      "FR": "eu-west-1"
+      "IT": "eu-west-1"
+      "ES": "eu-west-1"
+      "SG": "ap-southeast-1"
+      "JP": "ap-southeast-1"
+      "AU": "ap-southeast-1"
+      "CN": "ap-southeast-1"
+      "IN": "ap-southeast-1"
+      
+    # Fallback region
+    fallback_region: "us-east-1"
+
+# ==========================================
+# CONFIGURACIÓN DE FAILOVER AUTOMÁTICO
+# ==========================================
+
+automatic_failover:
+  enabled: true
+  
+  # Configuración de detección de fallos
+  failure_detection:
+    method: "health_checks"  # health_checks, lag_threshold, custom
+    check_interval: 10  # seconds
+    timeout: 5  # seconds
+    retries: 3
+    
+    # Criterios de fallo
+    failure_criteria:
+      connection_timeout: true
+      replication_lag_threshold: 30  # seconds
+      cpu_threshold: 95  # percent
+      memory_threshold: 95  # percent
+      disk_threshold: 95  # percent
+      
+  # Configuración de promoción
+  promotion:
+    method: "automatic"  # automatic, manual, semi_automatic
+    candidate_regions: ["us-east-1", "us-west-2"]
+    promotion_timeout: 300  # seconds
+    
+    # Configuración de wait-for-replica
+    wait_for_replica:
+      enabled: true
+      max_wait_time: 120  # seconds
+      
+  # Configuración de post-failover
+  post_failover:
+    # Reconfigurar otras réplicas
+    reconfigure_replicas: true
+    reconfiguration_timeout: 600  # seconds
+    
+    # Notificaciones
+    notifications:
+      enabled: true
+      channels: ["email", "slack", "webhook"]
+      
+    # Validación post-failover
+    validation:
+      enabled: true
+      check_interval: 30  # seconds
+      max_checks: 10
+
+# ==========================================
+# CONFIGURACIÓN DE RESOLUCIÓN DE CONFLICTOS
+# ==========================================
+
+conflict_resolution:
+  # Habilitar resolución automática de conflictos
+  auto_resolution:
+    enabled: true
+    max_attempts: 3
+    timeout_seconds: 300
+    
+  # Estrategias de resolución
+  strategies:
+    # Por timestamp (última modificación gana)
+    timestamp_priority:
+      enabled: true
+      timezone: "UTC"
+      precision: "milliseconds"
+      
+    # Por prioridad de región (región primaria gana)
+    priority_region:
+      enabled: false
+      region_priority:
+        - "us-east-1"
+        - "us-west-2"
+        - "eu-west-1"
+        - "ap-southeast-1"
+        - "sa-east-1"
+        
+    # Por votación (mayoría de réplicas)
+    majority_vote:
+      enabled: false
+      required_majority: 0.6  # 60% of replicas
+      
+    # Manual (requiere intervención humana)
+    manual:
+      enabled: true
+      escalation_timeout_hours: 24
+      
+  # Configuración de auditoría de conflictos
+  conflict_audit:
+    enabled: true
+    log_file: "/var/log/conflicts.log"
+    max_conflict_age_days: 30
+    notify_on_conflict: true
+    
+  # Configuración de recuperación
+  recovery:
+    enabled: true
+    auto_recovery: true
+    recovery_timeout_seconds: 600
+    validation_required: true
+
+# ==========================================
+# CONFIGURACIÓN DE PERFORMANCE POR REGIÓN
+# ==========================================
+
+regional_performance:
+  # Configuración de connection pooling
+  connection_pooling:
+    us-east-1:
+      pool_size: 20
+      max_connections: 200
+      connection_timeout: 30
+      idle_timeout: 300
+      
+    us-west-2:
+      pool_size: 15
+      max_connections: 150
+      connection_timeout: 35
+      idle_timeout: 300
+      
+    eu-west-1:
+      pool_size: 15
+      max_connections: 150
+      connection_timeout: 40
+      idle_timeout: 300
+      
+    ap-southeast-1:
+      pool_size: 12
+      max_connections: 120
+      connection_timeout: 45
+      idle_timeout: 300
+      
+    sa-east-1:
+      pool_size: 10
+      max_connections: 100
+      connection_timeout: 50
+      idle_timeout: 300
+      
+  # Configuración de cache
+  caching:
+    enabled: true
+    cache_size_mb: 1024
+    
+    regional_settings:
+      us-east-1:
+        ttl_seconds: 3600
+        max_entries: 10000
+        eviction_policy: "lru"
+        
+      us-west-2:
+        ttl_seconds: 4320  # 1.2x base
+        max_entries: 8000
+        eviction_policy: "lru"
+        
+      eu-west-1:
+        ttl_seconds: 3960  # 1.1x base
+        max_entries: 8000
+        eviction_policy: "lru"
+        
+      ap-southeast-1:
+        ttl_seconds: 5400  # 1.5x base
+        max_entries: 6000
+        eviction_policy: "lru"
+        
+      sa-east-1:
+        ttl_seconds: 6480  # 1.8x base
+        max_entries: 5000
+        eviction_policy: "lru"
+        
+  # Configuración de query timeout
+  query_timeouts:
+    default_seconds: 30
+    regional_overrides:
+      us-east-1: 30
+      us-west-2: 35
+      eu-west-1: 40
+      ap-southeast-1: 45
+      sa-east-1: 50
+
+# ==========================================
+# MÉTRICAS Y MONITOREO POR REGIÓN
+# ==========================================
+
+regional_monitoring:
+  # Métricas a recolectar por región
+  metrics:
+    - "connections_active"
+    - "connections_idle"
+    - "cpu_utilization"
+    - "memory_utilization"
+    - "disk_utilization"
+    - "disk_iops"
+    - "network_throughput"
+    - "replication_lag"
+    - "queries_per_second"
+    - "slow_queries_count"
+    - "cache_hit_ratio"
+    - "buffer_cache_hit_ratio"
+    - "checkpoint_timing"
+    - "lock_wait_time"
+    
+  # Configuración de alertas por región
+  alert_thresholds:
+    us-east-1:
+      cpu_threshold: 80
+      memory_threshold: 85
+      disk_threshold: 80
+      replication_lag_seconds: 5
+      
+    us-west-2:
+      cpu_threshold: 75
+      memory_threshold: 80
+      disk_threshold: 75
+      replication_lag_seconds: 10
+      
+    eu-west-1:
+      cpu_threshold: 75
+      memory_threshold: 80
+      disk_threshold: 75
+      replication_lag_seconds: 15
+      
+    ap-southeast-1:
+      cpu_threshold: 70
+      memory_threshold: 75
+      disk_threshold: 70
+      replication_lag_seconds: 20
+      
+    sa-east-1:
+      cpu_threshold: 70
+      memory_threshold: 75
+      disk_threshold: 70
+      replication_lag_seconds: 25
+      
+  # Configuración de dashboards
+  dashboards:
+    enabled: true
+    regional_dashboards: true
+    comparison_mode: true
+    
+    # Widgets por dashboard
+    widgets:
+      - "replication_status"
+      - "performance_metrics"
+      - "connection_stats"
+      - "resource_utilization"
+      - "query_performance"
+      - "error_rates"
+
+# ==========================================
+# VARIABLES DE ENTORNO ESPECÍFICAS
+# ==========================================
+
+# Configuración de AWS por región
+AWS_REGIONS:
+  us-east-1:
+    REGION: "us-east-1"
+    VPC_ID: "${AWS_VPC_PRIMARY}"
+    SUBNET_ID: "${AWS_SUBNET_PRIMARY}"
+    
+  us-west-2:
+    REGION: "us-west-2"
+    VPC_ID: "${AWS_VPC_US_WEST}"
+    SUBNET_ID: "${AWS_SUBNET_US_WEST}"
+    
+  eu-west-1:
+    REGION: "eu-west-1"
+    VPC_ID: "${AWS_VPC_EU_WEST}"
+    SUBNET_ID: "${AWS_SUBNET_EU_WEST}"
+    
+  ap-southeast-1:
+    REGION: "ap-southeast-1"
+    VPC_ID: "${AWS_VPC_AP_SOUTHEAST}"
+    SUBNET_ID: "${AWS_SUBNET_AP_SOUTHEAST}"
+    
+  sa-east-1:
+    REGION: "sa-east-1"
+    VPC_ID: "${AWS_VPC_SA_EAST}"
+    SUBNET_ID: "${AWS_SUBNET_SA_EAST}"
+
+# Configuración de monitoreo por región
+MONITORING_ENDPOINTS:
+  us-east-1: "${CLOUDWATCH_ENDPOINT_US_EAST_1}"
+  us-west-2: "${CLOUDWATCH_ENDPOINT_US_WEST_2}"
+  eu-west-1: "${CLOUDWATCH_ENDPOINT_EU_WEST_1}"
+  ap-southeast-1: "${CLOUDWATCH_ENDPOINT_AP_SOUTHEAST_1}"
+  sa-east-1: "${CLOUDWATCH_ENDPOINT_SA_EAST_1}"
+
+# Configuración de SSL por región
+SSL_CERTIFICATES:
+  us-east-1: "${SSL_CERT_PRIMARY}"
+  us-west-2: "${SSL_CERT_REPLICA_1}"
+  eu-west-1: "${SSL_CERT_REPLICA_2}"
+  ap-southeast-1: "${SSL_CERT_REPLICA_3}"
+  sa-east-1: "${SSL_CERT_REPLICA_4}"

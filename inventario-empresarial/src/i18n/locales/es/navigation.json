@@ -1,0 +1,23 @@
+{
+  "menu": {
+    "main_navigation": "Navegación Principal",
+    "user_menu": "Menú de Usuario",
+    "settings_menu": "Menú de Configuración"
+  },
+  "breadcrumbs": {
+    "home": "Inicio",
+    "current_page": "Página Actual"
+  },
+  "tabs": {
+    "overview": "Resumen",
+    "details": "Detalles",
+    "history": "Historial",
+    "settings": "Configuración"
+  },
+  "buttons": {
+    "navigate": "Navegar",
+    "go_back": "Volver",
+    "continue": "Continuar",
+    "skip": "Saltar"
+  }
+}

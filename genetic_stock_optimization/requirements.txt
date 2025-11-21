@@ -1,0 +1,33 @@
+# Dependencias principales para optimización genética de inventario
+numpy>=1.21.0
+scipy>=1.7.0
+scikit-learn>=1.0.0
+pandas>=1.3.0
+
+# Utilidades matemáticas y estadísticas
+matplotlib>=3.5.0
+seaborn>=0.11.0
+
+# Supabase (para Edge Functions)
+supabase>=1.0.0
+
+# Utilidades de desarrollo
+pytest>=7.0.0
+black>=22.0.0
+flake8>=4.0.0
+mypy>=0.950
+
+# Utilidades de configuración
+python-dotenv>=0.19.0
+pydantic>=1.8.0
+
+# Optimización adicional
+deap>=1.3.0
+pymoo>=0.5.0
+
+# Análisis de datos
+statsmodels>=0.13.0
+
+# Utilidades de logging y progreso
+tqdm>=4.62.0
+loguru>=0.6.0

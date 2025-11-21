@@ -1,0 +1,738 @@
+# Kubernetes Deployment Configuration for MES Connectivity System
+# Creado: 2025-01-15
+
+---
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mes-system
+  labels:
+    name: mes-system
+    environment: production
+
+---
+# ConfigMap para variables de entorno
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mes-system-config
+  namespace: mes-system
+data:
+  # Configuración de la aplicación
+  NODE_ENV: "production"
+  PORT: "3000"
+  
+  # Configuración de base de datos
+  DATABASE_URL: "postgresql://mes_user:password@postgres-service:5432/mes_connectivity"
+  DB_POOL_SIZE: "20"
+  DB_TIMEOUT: "30000"
+  
+  # Configuración de Redis
+  REDIS_URL: "redis://redis-service:6379"
+  CACHE_TTL: "300"
+  CACHE_MAX_ENTRIES: "10000"
+  
+  # Configuración de logging
+  LOG_LEVEL: "info"
+  LOG_FORMAT: "json"
+  
+  # Configuración de sincronización
+  SYNC_INTERVAL_FULL: "3600"
+  SYNC_INTERVAL_INCREMENTAL: "60"
+  SYNC_BATCH_SIZE: "1000"
+  SYNC_RETRY_ATTEMPTS: "3"
+  
+  # Configuración de seguridad
+  JWT_SECRET: "your-jwt-secret-key-32-characters"
+  RATE_LIMIT_REQUESTS: "1000"
+  RATE_LIMIT_WINDOW: "3600"
+  
+  # Configuración de monitoreo
+  METRICS_COLLECTION_INTERVAL: "60"
+  HEALTH_CHECK_INTERVAL: "30"
+  
+  # URLs de endpoints (se sobrescriben en el Deployment)
+  SAP_MES_ENDPOINT: "https://sap-mysap.company.com/mes/api"
+  SIEMENS_OPCENTER_ENDPOINT: "https://opcenter.siemens.com/api/v2"
+  ROCKWELL_FACTORYTALK_ENDPOINT: "https://factorytalk.rockwell.com/api/v3"
+
+---
+# Secret para credenciales sensibles
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mes-system-secrets
+  namespace: mes-system
+type: Opaque
+stringData:
+  # Credenciales de Supabase
+  SUPABASE_URL: "https://your-project.supabase.co"
+  SUPABASE_ANON_KEY: "your-anon-key"
+  SUPABASE_SERVICE_ROLE_KEY: "your-service-role-key"
+  
+  # Credenciales SAP
+  SAP_CLIENT_ID: "mes_sap_client"
+  SAP_CLIENT_SECRET: "your-sap-client-secret"
+  SAP_SCOPE: "production.readwrite"
+  
+  # Credenciales Siemens
+  SIEMENS_CLIENT_ID: "opcenter_client"
+  SIEMENS_CLIENT_SECRET: "your-siemens-client-secret"
+  SIEMENS_TENANT_ID: "default_tenant"
+  
+  # Credenciales Rockwell
+  ROCKWELL_API_KEY: "your-rockwell-api-key"
+  ROCKWELL_SECRET_KEY: "your-rockwell-secret-key"
+  ROCKWELL_PLANT_ID: "plant_001"
+  
+  # Email para alertas
+  ALERT_EMAIL_SMTP_HOST: "smtp.company.com"
+  ALERT_EMAIL_SMTP_PORT: "587"
+  ALERT_EMAIL_USERNAME: "alerts@company.com"
+  ALERT_EMAIL_PASSWORD: "email-password"
+  
+  # Webhook para Slack
+  WEBHOOK_URL: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+  
+  # Configuración de backup
+  S3_BACKUP_BUCKET: "your-s3-bucket"
+  S3_BACKUP_REGION: "us-east-1"
+  AWS_ACCESS_KEY_ID: "your-aws-access-key"
+  AWS_SECRET_ACCESS_KEY: "your-aws-secret-key"
+
+---
+# Service Account
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mes-system-sa
+  namespace: mes-system
+
+---
+# Role para operaciones de la aplicación
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: mes-system
+  name: mes-system-role
+rules:
+- apiGroups: [""]
+  resources: ["configmaps", "secrets", "services"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch", "update", "patch"]
+
+---
+# RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mes-system-rolebinding
+  namespace: mes-system
+subjects:
+- kind: ServiceAccount
+  name: mes-system-sa
+  namespace: mes-system
+roleRef:
+  kind: Role
+  name: mes-system-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Persistent Volume Claim para almacenamiento de datos
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mes-system-data
+  namespace: mes-system
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd
+
+---
+# Deployment principal de la aplicación
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mes-system-app
+  namespace: mes-system
+  labels:
+    app: mes-system
+    version: v1.0.0
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: mes-system
+      component: app
+  template:
+    metadata:
+      labels:
+        app: mes-system
+        component: app
+        version: v1.0.0
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3000"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: mes-system-sa
+      containers:
+      - name: mes-system
+        image: mes-connectivity-system:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+          name: http
+          protocol: TCP
+        - containerPort: 9090
+          name: metrics
+          protocol: TCP
+        env:
+        # Configuración desde ConfigMap
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: mes-system-config
+              key: NODE_ENV
+        - name: DATABASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: mes-system-config
+              key: DATABASE_URL
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: mes-system-config
+              key: REDIS_URL
+        # Credenciales desde Secret
+        - name: SUPABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: SUPABASE_URL
+        - name: SUPABASE_ANON_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: SUPABASE_ANON_KEY
+        - name: SUPABASE_SERVICE_ROLE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: SUPABASE_SERVICE_ROLE_KEY
+        - name: SAP_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: SAP_CLIENT_ID
+        - name: SAP_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: SAP_CLIENT_SECRET
+        - name: SIEMENS_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: SIEMENS_CLIENT_ID
+        - name: SIEMENS_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: SIEMENS_CLIENT_SECRET
+        - name: ROCKWELL_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: ROCKWELL_API_KEY
+        - name: ROCKWELL_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mes-system-secrets
+              key: ROCKWELL_SECRET_KEY
+        # Variables específicas para Kubernetes
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: 2
+            memory: 4Gi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 30
+        volumeMounts:
+        - name: mes-system-data
+          mountPath: /app/data
+        - name: logs
+          mountPath: /app/logs
+      volumes:
+      - name: mes-system-data
+        persistentVolumeClaim:
+          claimName: mes-system-data
+      - name: logs
+        emptyDir: {}
+
+---
+# Deployment para Redis (cache)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: mes-system
+  labels:
+    app: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+          name: redis
+        args:
+        - --appendonly
+        - "yes"
+        - --maxmemory
+        - "1gb"
+        - --maxmemory-policy
+        - "allkeys-lru"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        livenessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 10
+          periodSeconds: 10
+
+---
+# Service para la aplicación principal
+apiVersion: v1
+kind: Service
+metadata:
+  name: mes-system-service
+  namespace: mes-system
+  labels:
+    app: mes-system
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+spec:
+  type: LoadBalancer
+  ports:
+  - port: 80
+    targetPort: 3000
+    protocol: TCP
+    name: http
+  - port: 443
+    targetPort: 3000
+    protocol: TCP
+    name: https
+  selector:
+    app: mes-system
+    component: app
+
+---
+# Service para Redis
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: mes-system
+  labels:
+    app: redis
+spec:
+  type: ClusterIP
+  ports:
+  - port: 6379
+    targetPort: 6379
+    protocol: TCP
+    name: redis
+  selector:
+    app: redis
+
+---
+# Ingress para acceso externo
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mes-system-ingress
+  namespace: mes-system
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+  - hosts:
+    - mes-system.company.com
+    secretName: mes-system-tls
+  rules:
+  - host: mes-system.company.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: mes-system-service
+            port:
+              number: 80
+
+---
+# HPA (Horizontal Pod Autoscaler)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mes-system-hpa
+  namespace: mes-system
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: mes-system-app
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 10
+        periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 15
+
+---
+# Pod Disruption Budget
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mes-system-pdb
+  namespace: mes-system
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: mes-system
+      component: app
+
+---
+# Network Policy
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mes-system-network-policy
+  namespace: mes-system
+spec:
+  podSelector:
+    matchLabels:
+      app: mes-system
+      component: app
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: ingress-nginx
+    - podSelector:
+        matchLabels:
+          app: mes-system
+    ports:
+    - protocol: TCP
+      port: 3000
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: redis
+    ports:
+    - protocol: TCP
+      port: 6379
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 443
+    - protocol: TCP
+      port: 80
+
+---
+# ServiceMonitor para Prometheus
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mes-system-metrics
+  namespace: mes-system
+  labels:
+    app: mes-system
+spec:
+  selector:
+    matchLabels:
+      app: mes-system
+      component: app
+  endpoints:
+  - port: metrics
+    path: /metrics
+    interval: 30s
+    scrapeTimeout: 10s
+
+---
+# PrometheusRule para alertas
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mes-system-alerts
+  namespace: mes-system
+  labels:
+    app: mes-system
+spec:
+  groups:
+  - name: mes-system.rules
+    rules:
+    - alert: MesSystemDown
+      expr: up{job="mes-system"} == 0
+      for: 1m
+      labels:
+        severity: critical
+        service: mes-system
+      annotations:
+        summary: "MES System is down"
+        description: "MES System has been down for more than 1 minute."
+    - alert: HighCPUUsage
+      expr: rate(container_cpu_usage_seconds_total{pod=~"mes-system-app.*"}[5m]) > 0.8
+      for: 5m
+      labels:
+        severity: warning
+        service: mes-system
+      annotations:
+        summary: "High CPU usage detected"
+        description: "CPU usage is above 80% for more than 5 minutes."
+    - alert: HighMemoryUsage
+      expr: container_memory_usage_bytes{pod=~"mes-system-app.*"} / container_spec_memory_limit_bytes > 0.9
+      for: 5m
+      labels:
+        severity: warning
+        service: mes-system
+      annotations:
+        summary: "High memory usage detected"
+        description: "Memory usage is above 90% for more than 5 minutes."
+    - alert: DatabaseConnectionFailure
+      expr: mes_system_db_connections_failed > 0
+      for: 2m
+      labels:
+        severity: critical
+        service: mes-system
+      annotations:
+        summary: "Database connection failures detected"
+        description: "MES system is unable to connect to the database."
+
+---
+# Backup Job
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mes-system-backup
+  namespace: mes-system
+spec:
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: mes-system-sa
+          containers:
+          - name: backup
+            image: mes-connectivity-system:latest
+            command: ["./scripts/backup.sh"]
+            env:
+            - name: BACKUP_S3_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: mes-system-secrets
+                  key: S3_BACKUP_BUCKET
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: mes-system-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mes-system-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: mes-system-config
+                  key: DATABASE_URL
+            volumeMounts:
+            - name: mes-system-data
+              mountPath: /app/data
+          volumes:
+          - name: mes-system-data
+            persistentVolumeClaim:
+              claimName: mes-system-data
+          restartPolicy: OnFailure
+
+---
+# Cleanup Job (para logs y datos temporales)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mes-system-cleanup
+  namespace: mes-system
+spec:
+  schedule: "0 3 * * 0"  # Weekly on Sunday at 3 AM
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: mes-system-sa
+          containers:
+          - name: cleanup
+            image: mes-connectivity-system:latest
+            command: ["./scripts/cleanup.sh"]
+            env:
+            - name: REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: mes-system-config
+                  key: REDIS_URL
+            volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+          volumes:
+          - name: logs
+            emptyDir: {}
+          restartPolicy: OnFailure
+
+---
+# ResourceQuota para limitar recursos por namespace
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: mes-system-quota
+  namespace: mes-system
+spec:
+  hard:
+    requests.cpu: "10"
+    requests.memory: 20Gi
+    limits.cpu: "20"
+    limits.memory: 40Gi
+    persistentvolumeclaims: "10"
+    pods: "20"
+    services: "10"
+    secrets: "10"
+    configmaps: "10"
+
+---
+# LimitRange para aplicar límites por contenedor
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: mes-system-limits
+  namespace: mes-system
+spec:
+  limits:
+  - type: Container
+    default:
+      cpu: "2"
+      memory: "4Gi"
+    defaultRequest:
+      cpu: "500m"
+      memory: "1Gi"
+    max:
+      cpu: "4"
+      memory: "8Gi"
+    min:
+      cpu: "100m"
+      memory: "128Mi"

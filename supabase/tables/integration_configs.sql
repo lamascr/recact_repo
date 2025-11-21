@@ -1,0 +1,23 @@
+CREATE TABLE integration_configs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    integration_name TEXT NOT NULL CHECK (integration_name IN ('navision',
+    'office365',
+    'powerbi',
+    'supplier_api',
+    'printer')),
+    is_enabled BOOLEAN DEFAULT false,
+    api_endpoint TEXT,
+    api_key_encrypted TEXT,
+    oauth_config JSONB,
+    sync_frequency TEXT DEFAULT 'manual',
+    last_sync_at TIMESTAMPTZ,
+    next_sync_at TIMESTAMPTZ,
+    sync_status TEXT DEFAULT 'idle' CHECK (sync_status IN ('idle',
+    'syncing',
+    'success',
+    'error')),
+    error_message TEXT,
+    created_by UUID,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);

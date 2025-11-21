@@ -1,0 +1,60 @@
+{
+  "name": "global-monitoring-dashboard",
+  "version": "1.0.0",
+  "description": "Global Monitoring Dashboard con ML y Alertas Inteligentes",
+  "main": "src/index.tsx",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.8.1",
+    "axios": "^1.6.2",
+    "antd": "^5.12.8",
+    "@ant-design/charts": "^1.4.2",
+    "@ant-design/pro-components": "^2.6.43",
+    "@ant-design/pro-layout": "^7.17.16",
+    "echarts": "^5.4.3",
+    "echarts-for-react": "^3.0.2",
+    "echarts-liquidfill": "^3.1.0",
+    "d3": "^7.8.5",
+    "react-d3-graph": "^2.6.0",
+    "socket.io-client": "^4.7.4",
+    "recharts": "^2.8.0",
+    "react-beautiful-dnd": "^13.1.1",
+    "react-grid-layout": "^1.4.4",
+    "styled-components": "^6.1.6",
+    "moment": "^2.29.4",
+    "lodash": "^4.17.21",
+    "dayjs": "^1.11.10"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@types/node": "^20.10.5",
+    "@types/lodash": "^4.14.202",
+    "@typescript-eslint/eslint-plugin": "^6.14.0",
+    "@typescript-eslint/parser": "^6.14.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "eslint": "^8.55.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint-plugin-react-refresh": "^0.4.5",
+    "typescript": "^5.2.2",
+    "vite": "^5.0.8",
+    "vite-plugin-mkcert": "^1.17.0"
+  },
+  "keywords": [
+    "monitoring",
+    "dashboard",
+    "ml",
+    "alerts",
+    "global",
+    "observability"
+  ],
+  "author": "Global Monitoring Team",
+  "license": "MIT"
+}

@@ -1,0 +1,126 @@
+{
+  "app": {
+    "title": "מערכת ניהול מלאי של ברזים",
+    "description": "מערכת מקיפה לניהול מלאי עסקי"
+  },
+  "common": {
+    "welcome": "ברוכים הבאים",
+    "login": "התחברות",
+    "logout": "התנתקות",
+    "save": "שמירה",
+    "cancel": "ביטול",
+    "edit": "עריכה",
+    "delete": "מחיקה",
+    "add": "הוספה",
+    "search": "חיפוש",
+    "filter": "סינון",
+    "sort": "מיון",
+    "loading": "טוען...",
+    "error": "שגיאה",
+    "success": "הצלחה",
+    "warning": "אזהרה",
+    "info": "מידע",
+    "confirm": "אישור",
+    "back": "חזרה",
+    "next": "הבא",
+    "previous": "קודם",
+    "close": "סגירה",
+    "yes": "כן",
+    "no": "לא",
+    "ok": "אישור"
+  },
+  "navigation": {
+    "dashboard": "לוח בקרה",
+    "inventory": "מלאי",
+    "reports": "דוחות",
+    "licenses": "רישיונות",
+    "settings": "הגדרות",
+    "mobile_count": "ספירה ניידת",
+    "home": "בית"
+  },
+  "inventory": {
+    "title": "ניהול מלאי",
+    "products": "מוצרים",
+    "add_product": "הוספת מוצר",
+    "edit_product": "עריכת מוצר",
+    "delete_product": "מחיקת מוצר",
+    "product_name": "שם המוצר",
+    "product_code": "קוד המוצר",
+    "category": "קטגוריה",
+    "stock": "מלאי",
+    "price": "מחיר",
+    "location": "מיקום",
+    "description": "תיאור",
+    "supplier": "ספק",
+    "barcode": "ברקוד",
+    "qr_code": "קוד QR"
+  },
+  "reports": {
+    "title": "דוחות",
+    "generate": "יצירת דוח",
+    "pdf": "PDF",
+    "excel": "Excel",
+    "stock_report": "דוח מלאי",
+    "movements_report": "דוח תנועות",
+    "low_stock_alerts": "התראות מלאי נמוך",
+    "export": "ייצוא",
+    "download": "הורדה"
+  },
+  "licenses": {
+    "title": "רישיונות",
+    "license_key": "מפתח רישיון",
+    "license_type": "סוג רישיון",
+    "expiration_date": "תאריך תפוגה",
+    "active": "פעיל",
+    "expired": "פג תוקף",
+    "trial": "ניסיון"
+  },
+  "settings": {
+    "title": "הגדרות",
+    "language": "שפה",
+    "theme": "ערכה",
+    "dark_mode": "מצב כהה",
+    "light_mode": "מצב בהיר",
+    "system": "מערכת",
+    "notifications": "התראות",
+    "backup": "גיבוי",
+    "security": "אבטחה"
+  },
+  "auth": {
+    "login_title": "התחברות",
+    "email": "כתובת אימייל",
+    "password": "סיסמה",
+    "remember_me": "זכור אותי",
+    "forgot_password": "שכחת את הסיסמה?",
+    "login_success": "התחברת בהצלחה",
+    "login_error": "שגיאה בהתחברות",
+    "invalid_credentials": "פרטי התחברות שגויים",
+    "session_expired": "פגה תוקף ההתחברות"
+  },
+  "validation": {
+    "required": "שדה זה נדרש",
+    "email_invalid": "כתובת אימייל שגויה",
+    "password_min_length": "הסיסמה חייבת להכיל לפחות 6 תווים",
+    "number_only": "מותרים רק מספרים",
+    "positive_number": "חייב להיות מספר חיובי",
+    "min_value": "ערך מינימלי: {{min}}",
+    "max_value": "ערך מקסימלי: {{max}}"
+  },
+  "alerts": {
+    "product_added": "המוצר נוסף בהצלחה",
+    "product_updated": "המוצר עודכן בהצלחה",
+    "product_deleted": "המוצר נמחק בהצלחה",
+    "low_stock": "זוהה מלאי נמוך",
+    "network_error": "שגיאת רשת",
+    "data_saved": "הנתונים נשמרו",
+    "data_deleted": "הנתונים נמחקו"
+  },
+  "units": {
+    "pcs": "יחידות",
+    "kg": "קילוגרם",
+    "m": "מטר",
+    "cm": "סנטימטר",
+    "liters": "ליטר",
+    "units": "יחידות"
+  }
+}

@@ -1,0 +1,20 @@
+CREATE TABLE audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID,
+    session_id TEXT,
+    action_type TEXT NOT NULL,
+    table_name TEXT,
+    record_id TEXT,
+    old_values JSONB,
+    new_values JSONB,
+    ip_address INET,
+    user_agent TEXT,
+    device_info JSONB,
+    location_info JSONB,
+    severity TEXT DEFAULT 'info',
+    success BOOLEAN DEFAULT true,
+    error_message TEXT,
+    execution_time_ms INTEGER,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    metadata JSONB
+);

@@ -1,0 +1,343 @@
+# Docker Compose para Sistema de Base de Datos Distribuida
+# Configuración completa para desarrollo y testing
+
+version: '3.8'
+
+services:
+  # Servidor Primario PostgreSQL
+  primary:
+    build:
+      context: ./docker/primary
+      dockerfile: Dockerfile
+    container_name: postgres_primary
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: distributed_db
+      POSTGRES_HOST_AUTH_METHOD: md5
+      POSTGRES_INITDB_ARGS: "--auth-host=md5"
+    ports:
+      - "5432:5432"
+      - "5433:5433"  # Puerto de replicación
+    volumes:
+      - primary_data:/var/lib/postgresql/data
+      - ./logs/primary:/var/log/postgresql
+      - ./config:/config:ro
+    networks:
+      - db_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d distributed_db"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      - prometheus
+    command: >
+      bash -c "
+        echo 'Esperando a que PostgreSQL esté listo...'
+        until pg_isready -h localhost -p 5432; do
+          echo 'PostgreSQL no está listo, esperando...'
+          sleep 2
+        done
+        echo 'Ejecutando scripts de inicialización...'
+        /docker-entrypoint-initdb.d/01-init-primary.sh
+        /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
+      "
+
+  # Réplica US-EAST
+  replica_us_east:
+    build:
+      context: ./docker/replicas
+      dockerfile: Dockerfile
+    container_name: postgres_replica_us_east
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PRIMARY_HOST: primary
+      PRIMARY_PORT: 5432
+      REPLICA_USER: replicator
+      REPLICA_PASSWORD: replicator_pass
+      REPLICA_SLOT: replica_us_east_slot
+    ports:
+      - "5434:5432"
+    volumes:
+      - replica_us_east_data:/var/lib/postgresql/data
+      - ./logs/replica_us_east:/var/log/postgresql
+      - ./config:/config:ro
+    networks:
+      - db_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      - primary
+    command: >
+      bash -c "
+        echo 'Esperando al servidor primario...'
+        until nc -z primary 5432; do
+          echo 'Primario no disponible, esperando...'
+          sleep 5
+        done
+        echo 'Configurando replicación...'
+        /usr/local/bin/setup/configure_replica.sh
+        /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
+      "
+
+  # Réplica EU-WEST
+  replica_eu_west:
+    build:
+      context: ./docker/replicas
+      dockerfile: Dockerfile
+    container_name: postgres_replica_eu_west
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PRIMARY_HOST: primary
+      PRIMARY_PORT: 5432
+      REPLICA_USER: replicator
+      REPLICA_PASSWORD: replicator_pass
+      REPLICA_SLOT: replica_eu_west_slot
+    ports:
+      - "5435:5432"
+    volumes:
+      - replica_eu_west_data:/var/lib/postgresql/data
+      - ./logs/replica_eu_west:/var/log/postgresql
+      - ./config:/config:ro
+    networks:
+      - db_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      - primary
+    command: >
+      bash -c "
+        echo 'Esperando al servidor primario...'
+        until nc -z primary 5432; do
+          echo 'Primario no disponible, esperando...'
+          sleep 5
+        done
+        echo 'Configurando replicación...'
+        /usr/local/bin/setup/configure_replica.sh
+        /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
+      "
+
+  # Réplica ASIA-PACIFIC
+  replica_asia_pacific:
+    build:
+      context: ./docker/replicas
+      dockerfile: Dockerfile
+    container_name: postgres_replica_asia_pacific
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PRIMARY_HOST: primary
+      PRIMARY_PORT: 5432
+      REPLICA_USER: replicator
+      REPLICA_PASSWORD: replicator_pass
+      REPLICA_SLOT: replica_asia_pacific_slot
+    ports:
+      - "5436:5432"
+    volumes:
+      - replica_asia_pacific_data:/var/lib/postgresql/data
+      - ./logs/replica_asia_pacific:/var/log/postgresql
+      - ./config:/config:ro
+    networks:
+      - db_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      - primary
+    command: >
+      bash -c "
+        echo 'Esperando al servidor primario...'
+        until nc -z primary 5432; do
+          echo 'Primario no disponible, esperando...'
+          sleep 5
+        done
+        echo 'Configurando replicación...'
+        /usr/local/bin/setup/configure_replica.sh
+        /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
+      "
+
+  # Proxy/Load Balancer
+  proxy:
+    image: nginx:alpine
+    container_name: db_proxy
+    ports:
+      - "8080:80"
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./logs/proxy:/var/log/nginx
+    networks:
+      - db_network
+    restart: unless-stopped
+    depends_on:
+      - primary
+      - replica_us_east
+      - replica_eu_west
+      - replica_asia_pacific
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Sistema de Monitoreo - Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - db_network
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+
+  # Sistema de Monitoreo - Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning
+    networks:
+      - db_network
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+  # Sistema de Backup
+  backup:
+    build:
+      context: ./docker/backup
+      dockerfile: Dockerfile
+    container_name: db_backup
+    environment:
+      PRIMARY_HOST: primary
+      PRIMARY_PORT: 5432
+      BACKUP_SCHEDULE: "0 2 * * *"  # Daily at 2 AM
+      RETENTION_DAYS: 30
+    volumes:
+      - ./backups:/backups
+      - ./config:/config:ro
+    networks:
+      - db_network
+    restart: unless-stopped
+    depends_on:
+      - primary
+
+  # Aplicación de Gestión
+  management_app:
+    build:
+      context: ./docker/management
+      dockerfile: Dockerfile
+    container_name: db_management_app
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@primary:5432/distributed_db
+      - REDIS_URL=redis://redis:6379/0
+      - FLASK_ENV=production
+    volumes:
+      - ./src:/app/src:ro
+      - ./logs/app:/var/log/app
+    networks:
+      - db_network
+    restart: unless-stopped
+    depends_on:
+      - primary
+      - redis
+      - prometheus
+
+  # Redis para Cache y Sesiones
+  redis:
+    image: redis:7-alpine
+    container_name: redis_cache
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./config/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      - db_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    command: redis-server /usr/local/etc/redis/redis.conf
+
+  # Utilidades de Testing
+  test_runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: db_test_runner
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@primary:5432/distributed_db
+      - TEST_ENV=docker
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./logs/test:/app/logs
+    networks:
+      - db_network
+    restart: "no"
+    depends_on:
+      - primary
+      - replica_us_east
+      - replica_eu_west
+      - replica_asia_pacific
+    profiles:
+      - testing
+
+# Volúmenes persistentes
+volumes:
+  primary_data:
+    driver: local
+  replica_us_east_data:
+    driver: local
+  replica_eu_west_data:
+    driver: local
+  replica_asia_pacific_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  redis_data:
+    driver: local
+
+# Red personalizada
+networks:
+  db_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

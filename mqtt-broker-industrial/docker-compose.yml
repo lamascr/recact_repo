@@ -1,0 +1,290 @@
+version: '3.8'
+
+services:
+  # MQTT Broker Cluster
+  mqtt-broker-1:
+    image: eclipse-mosquitto:2.0
+    container_name: mqtt-broker-1
+    ports:
+      - "1883:1883"    # MQTT TCP
+      - "18883:18883"  # MQTT over WebSocket
+      - "9001:9001"    # Alternative WebSocket
+    volumes:
+      - ./config/mosquitto-1.conf:/mosquitto/config/mosquitto.conf
+      - ./config/tls:/mosquitto/config/certs
+      - mqtt_data_1:/mosquitto/data
+      - mqtt_logs_1:/mosquitto/log
+    environment:
+      - MQTT_BROKER_ID=broker-1
+      - MQTT_CLUSTER_SEEDS=mqtt-broker-1:1883,mqtt-broker-2:1883,mqtt-broker-3:1883
+      - MQTT_LISTEN_PORT=1883
+      - MQTT_WEBSOCKET_PORT=18883
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-p", "1883", "-t", "health/test", "-m", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mqtt-broker-2:
+    image: eclipse-mosquitto:2.0
+    container_name: mqtt-broker-2
+    ports:
+      - "1884:1884"    # MQTT TCP
+      - "18884:18884"  # MQTT over WebSocket
+      - "9002:9002"    # Alternative WebSocket
+    volumes:
+      - ./config/mosquitto-2.conf:/mosquitto/config/mosquitto.conf
+      - ./config/tls:/mosquitto/config/certs
+      - mqtt_data_2:/mosquitto/data
+      - mqtt_logs_2:/mosquitto/log
+    environment:
+      - MQTT_BROKER_ID=broker-2
+      - MQTT_CLUSTER_SEEDS=mqtt-broker-1:1883,mqtt-broker-2:1883,mqtt-broker-3:1883
+      - MQTT_LISTEN_PORT=1884
+      - MQTT_WEBSOCKET_PORT=18884
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker-1
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-p", "1884", "-t", "health/test", "-m", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mqtt-broker-3:
+    image: eclipse-mosquitto:2.0
+    container_name: mqtt-broker-3
+    ports:
+      - "1885:1885"    # MQTT TCP
+      - "18885:18885"  # MQTT over WebSocket
+      - "9003:9003"    # Alternative WebSocket
+    volumes:
+      - ./config/mosquitto-3.conf:/mosquitto/config/mosquitto.conf
+      - ./config/tls:/mosquitto/config/certs
+      - mqtt_data_3:/mosquitto/data
+      - mqtt_logs_3:/mosquitto/log
+    environment:
+      - MQTT_BROKER_ID=broker-3
+      - MQTT_CLUSTER_SEEDS=mqtt-broker-1:1883,mqtt-broker-2:1883,mqtt-broker-3:1883
+      - MQTT_LISTEN_PORT=1885
+      - MQTT_WEBSOCKET_PORT=18885
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker-1
+      - mqtt-broker-2
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-p", "1885", "-t", "health/test", "-m", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Load Balancer (HAProxy)
+  mqtt-loadbalancer:
+    image: haproxy:2.8
+    container_name: mqtt-loadbalancer
+    ports:
+      - "8883:8883"    # TLS MQTT Load Balancer
+      - "8083:8083"    # WebSocket Load Balancer
+      - "8404:8404"    # HAProxy Stats
+    volumes:
+      - ./config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg
+      - ./config/tls:/etc/ssl/certs
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker-1
+      - mqtt-broker-2
+      - mqtt-broker-3
+
+  # Prometheus Monitoring
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: mqtt-prometheus
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/rules:/etc/prometheus/rules
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+
+  # Grafana Dashboard
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: mqtt-grafana
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./monitoring/grafana/config:/var/lib/grafana/dashboards
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+  # MQTT Exporter (for monitoring)
+  mqtt-exporter:
+    image: hikhvar/mqtt-exporter:latest
+    container_name: mqtt-exporter
+    ports:
+      - "9235:9235"
+    volumes:
+      - ./config/mqtt-exporter.yml:/etc/mqtt_exporter/config.yml
+    environment:
+      - MQTT_EXPORTER_CONFIG=/etc/mqtt_exporter/config.yml
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker-1
+      - mqtt-broker-2
+      - mqtt-broker-3
+
+  # Redis Cache
+  redis:
+    image: redis:7.2-alpine
+    container_name: mqtt-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./config/redis.conf:/usr/local/etc/redis/redis.conf
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+
+  # Inventory Integration Service
+  inventory-integration:
+    build:
+      context: ./services/inventory-integration
+      dockerfile: Dockerfile
+    container_name: mqtt-inventory-integration
+    ports:
+      - "3007:3007"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - MQTT_BROKERS=mqtt-broker-1:1883,mqtt-broker-2:1883,mqtt-broker-3:1883
+      - INVENTORY_API_URL=http://inventory-service:3002
+      - INVENTORY_API_KEY=${INVENTORY_API_KEY:-default-key}
+      - LOG_LEVEL=info
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - mqtt-broker-1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3007/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # IoT Device Simulator
+  iot-simulator:
+    build:
+      context: ./tools/iot-simulator
+      dockerfile: Dockerfile
+    container_name: mqtt-iot-simulator
+    environment:
+      - MQTT_BROKERS=mqtt-broker-1:1883,mqtt-broker-2:1883,mqtt-broker-3:1883
+      - SIMULATION_MODE=demo
+      - DEVICE_COUNT=50
+      - MESSAGE_INTERVAL=5s
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker-1
+    profiles:
+      - testing
+
+  # Database for IoT data
+  influxdb:
+    image: influxdb:2.7
+    container_name: mqtt-influxdb
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+      - influxdb_config:/etc/influxdb2
+    environment:
+      - INFLUXDB_DB=iot_data
+      - INFLUXDB_ADMIN_USER=admin
+      - INFLUXDB_ADMIN_PASSWORD=admin123
+      - INFLUXDB_USER=iot_user
+      - INFLUXDB_USER_PASSWORD=iot_pass
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+
+  # API Gateway for MQTT
+  mqtt-api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: mqtt-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - MQTT_BROKERS=mqtt-broker-1:1883,mqtt-broker-2:1883,mqtt-broker-3:1883
+      - RATE_LIMIT_REQUESTS=1000
+      - RATE_LIMIT_WINDOW=60s
+      - JWT_SECRET=${JWT_SECRET:-mqtt-gateway-secret}
+    networks:
+      - mqtt-network
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - mqtt-broker-1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  mqtt-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  mqtt_data_1:
+  mqtt_data_2:
+  mqtt_data_3:
+  mqtt_logs_1:
+  mqtt_logs_2:
+  mqtt_logs_3:
+  prometheus_data:
+  grafana_data:
+  redis_data:
+  influxdb_data:
+  influxdb_config:

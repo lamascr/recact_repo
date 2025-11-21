@@ -1,0 +1,582 @@
+name: Mobile App CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Ejecutar tests nocturnos
+    - cron: '0 2 * * *'
+
+env:
+  NODE_VERSION: '18'
+  JAVA_VERSION: '11'
+  ANDROID_API_LEVEL: 30
+  ANDROID_BUILD_TOOLS_VERSION: 30.0.3
+  IOS_VERSION: '15.0'
+
+jobs:
+  # Job de análisis de código y linting
+  code-quality:
+    name: Code Quality & Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Linting ESLint
+      run: |
+        cd mobile
+        npm run lint --if-present
+        
+    - name: Type checking
+      run: |
+        cd mobile
+        npm run type-check --if-present
+        
+    - name: Análisis con SonarQube
+      uses: sonarqube-quality-gate-action@master
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      with:
+        scanMetadataReportFile: .scannerwork/report-task.txt
+
+  # Job de tests unitarios
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: code-quality
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Ejecutar tests unitarios
+      run: |
+        cd mobile
+        npm run test:unit
+        
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: unit-test-results
+        path: |
+          mobile/test-results/
+          mobile/coverage/
+          
+    - name: Publish test results
+      uses: EnricoMi/publish-unit-test-result-action@v2
+      if: always()
+      with:
+        files: mobile/test-results/junit.xml
+
+  # Job de tests de integración
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: code-quality
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Ejecutar tests de integración
+      run: |
+        cd mobile
+        npm run test:integration
+      env:
+        SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        
+    - name: Upload integration test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: integration-test-results
+        path: |
+          mobile/test-results/integration/
+
+  # Job de tests de performance
+  performance-tests:
+    name: Performance Tests
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Ejecutar tests de performance
+      run: |
+        cd mobile
+        npm run test:performance
+        
+    - name: Upload performance results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: performance-test-results
+        path: |
+          mobile/test-results/performance/
+
+  # Job de tests E2E Android
+  e2e-android:
+    name: E2E Tests Android
+    runs-on: macos-latest
+    needs: unit-tests
+    
+    strategy:
+      matrix:
+        api-level: [28, 29, 30, 31]
+        
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
+      with:
+        api-level: ${{ env.ANDROID_API_LEVEL }}
+        build-tools: ${{ env.ANDROID_BUILD_TOOLS_VERSION }}
+        
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Instalar Detox CLI
+      run: npm install -g detox-cli
+      
+    - name: Build Android App
+      run: |
+        cd mobile
+        detox build --configuration android.emu.debug
+      env:
+        ANDROID_HOME: ${{ steps.setup-android.outputs.android-home }}
+        
+    - name: Start Android Emulator
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: ${{ matrix.api-level }}
+        profile: pixel_4
+        force-avd-creation: false
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: true
+        script: |
+          echo "Emulator started successfully"
+          
+    - name: Wait for emulator
+      run: |
+        cd mobile
+        npx wait-on tcp:5554
+        adb devices
+        
+    - name: Run Detox E2E Tests
+      run: |
+        cd mobile
+        detox test --configuration android.emu.debug
+      env:
+        Detox_LOG_LEVEL: trace
+        
+    - name: Upload Android E2E results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: android-e2e-results-api-${{ matrix.api-level }}
+        path: |
+          mobile/test-results/e2e/
+          mobile/artifacts/
+          
+    - name: Upload JUnit Android results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: android-e2e-junit-api-${{ matrix.api-level }}
+        path: mobile/e2e/android.e2e.xml
+
+  # Job de tests E2E iOS (solo en develop para ahorrar recursos)
+  e2e-ios:
+    name: E2E Tests iOS
+    runs-on: macos-latest
+    if: github.ref == 'refs/heads/develop'
+    needs: unit-tests
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: 'latest-stable'
+        
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Instalar Detox CLI
+      run: npm install -g detox-cli
+      
+    - name: Build iOS App
+      run: |
+        cd mobile
+        detox build --configuration ios.sim.debug
+        
+    - name: Start iOS Simulator
+      run: |
+        # Crear y iniciar simulador si no existe
+        xcrun simctl boot "iPhone 14" || echo "Simulator already booted"
+        xcrun simctl list devices available
+        
+    - name: Wait for simulator
+      run: |
+        npx wait-on "http://localhost:8100"
+        
+    - name: Run Detox E2E Tests
+      run: |
+        cd mobile
+        detox test --configuration ios.sim.debug
+      env:
+        Detox_LOG_LEVEL: trace
+        
+    - name: Upload iOS E2E results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ios-e2e-results
+        path: |
+          mobile/test-results/e2e/
+          mobile/artifacts/
+          
+    - name: Upload JUnit iOS results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ios-e2e-junit
+        path: mobile/e2e/ios.e2e.xml
+
+  # Job de seguridad
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: code-quality
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Audit de dependencias
+      run: |
+        cd mobile
+        npm audit --audit-level moderate
+        
+    - name: Snyk security scan
+      uses: snyk/actions/node@master
+      continue-on-error: true
+      env:
+        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      with:
+        args: --severity-threshold=high
+        
+    - name: Verificar secrets
+      run: |
+        cd mobile
+        # Verificar que no hay secrets hardcodeados
+        if grep -r "sk-" . --exclude-dir=node_modules --exclude-dir=.git --exclude="*.xml" --exclude="*.json" | grep -v "mock"; then
+          echo "Potential API keys found!"
+          exit 1
+        fi
+        echo "No hardcoded secrets found"
+
+  # Job de build y distribución Android
+  build-android:
+    name: Build Android
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests, performance-tests, security-scan]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
+      with:
+        api-level: ${{ env.ANDROID_API_LEVEL }}
+        build-tools: ${{ env.ANDROID_BUILD_TOOLS_VERSION }}
+        
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Build Release Android
+      run: |
+        cd mobile
+        npm run build:android
+      env:
+        ANDROID_HOME: ${{ steps.setup-android.outputs.android-home }}
+        SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: android-release-apk
+        path: mobile/android/app/build/outputs/apk/release/app-release.apk
+        
+    - name: Upload AAB
+      uses: actions/upload-artifact@v4
+      with:
+        name: android-release-aab
+        path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+
+  # Job de build y distribución iOS
+  build-ios:
+    name: Build iOS
+    runs-on: macos-latest
+    needs: [unit-tests, integration-tests, performance-tests, security-scan]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: '15.0'
+        
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/package-lock.json
+        
+    - name: Instalar dependencias
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Instalar pods
+      run: |
+        cd mobile/ios
+        pod install
+        
+    - name: Build Release iOS
+      run: |
+        cd mobile
+        npm run build:ios
+      env:
+        SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        
+    - name: Upload IPA
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-release-ipa
+        path: mobile/ios/build/ValveInventoryMobile.xcarchive
+
+  # Job de distribución automática
+  deploy:
+    name: Deploy App
+    runs-on: ubuntu-latest
+    needs: [build-android, e2e-android]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Download Android artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: android-release-apk
+        path: mobile/android-build/
+        
+    - name: Deploy to Google Play Internal Testing
+      uses: r0adkll/upload-google-play@v1
+      with:
+        serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+        packageName: com.valveinventory.mobile
+        releaseFiles: mobile/android-build/app-release.apk
+        track: internal
+        
+    - name: Deploy to Firebase App Distribution
+      uses: wzieba/Firebase-Distribution-Github-Action@v1
+      with:
+        appId: ${{ secrets.FIREBASE_APP_ID }}
+        serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        groups: testers
+        file: mobile/android-build/app-release.apk
+        
+    - name: Notify deployment
+      run: |
+        echo "🚀 App deployed successfully!"
+        echo "📱 Android APK: Uploaded to Google Play Internal Testing"
+        echo "🔥 Firebase: Deployed to App Distribution for testing"
+
+  # Job de generación de reportes
+  generate-reports:
+    name: Generate Reports
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests, performance-tests, e2e-android]
+    if: always()
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+      
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      
+    - name: Generate test report
+      run: |
+        mkdir -p reports
+        
+        # Consolidar resultados de tests
+        echo "# Test Results Report" > reports/test-summary.md
+        echo "Generated: $(date)" >> reports/test-summary.md
+        echo "" >> reports/test-summary.md
+        
+        # Agregar resultados unit tests
+        if [ -d "unit-test-results" ]; then
+          echo "## Unit Tests" >> reports/test-summary.md
+          find unit-test-results -name "*.xml" -exec cat {} \; >> reports/test-summary.md
+        fi
+        
+        # Agregar resultados integration tests
+        if [ -d "integration-test-results" ]; then
+          echo "## Integration Tests" >> reports/test-summary.md
+          find integration-test-results -name "*.xml" -exec cat {} \; >> reports/test-summary.md
+        fi
+        
+        # Agregar resultados E2E
+        if [ -d "android-e2e-results" ]; then
+          echo "## E2E Tests" >> reports/test-summary.md
+          find android-e2e-results -name "*.xml" -exec cat {} \; >> reports/test-summary.md
+        fi
+        
+        cat reports/test-summary.md
+        
+    - name: Upload test report
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-report
+        path: reports/
+
+  # Job de limpieza
+  cleanup:
+    name: Cleanup
+    runs-on: ubuntu-latest
+    needs: [deploy, generate-reports]
+    if: always()
+    
+    steps:
+    - name: Clean up build artifacts
+      run: |
+        echo "🧹 Cleaning up build artifacts and temporary files..."
+        
+    - name: Notify completion
+      run: |
+        echo "✅ Pipeline completed successfully!"
+        echo "📊 Reports available in artifacts"
+        echo "📱 App deployed for testing"

@@ -1,0 +1,195 @@
+{
+  "name": "supabase-mobile-inventory",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sistema de Inventario Empresarial con React Native y Supabase",
+  "type": "module",
+  "main": "src/App.tsx",
+  "scripts": {
+    "dev": "pnpm install --prefer-offline && vite",
+    "build": "pnpm install --prefer-offline && rm -rf node_modules/.vite-temp && tsc -b && vite build",
+    "build:prod": "pnpm install --prefer-offline && rm -rf node_modules/.vite-temp && tsc -b && BUILD_MODE=prod vite build",
+    "lint": "pnpm install --prefer-offline && eslint .",
+    "preview": "pnpm install --prefer-offline && vite preview",
+    "install-deps": "pnpm install --prefer-offline",
+    "clean": "rm -rf node_modules .pnpm-store pnpm-lock.yaml && pnpm store prune",
+    "type-check": "tsc --noEmit",
+    "mobile:build": "expo build:ios && expo build:android",
+    "mobile:start": "expo start",
+    "supabase:functions": "supabase functions deploy mobile-sync",
+    "supabase:db": "supabase db push",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "keywords": [
+    "react-native",
+    "supabase",
+    "mobile",
+    "inventory",
+    "offline",
+    "real-time",
+    "enterprise"
+  ],
+  "author": "Mobile Development Team",
+  "license": "MIT",
+  "dependencies": {
+    // Core React Native
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-native": "^0.82.1",
+    
+    // Supabase Mobile
+    "@supabase/supabase-js": "^2.78.0",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    
+    // Network and Connectivity
+    "@react-native-community/netinfo": "^11.3.1",
+    
+    // Camera and Barcode
+    "@react-native-camera-roll/camera-roll": "^7.4.1",
+    "expo-barcode-scanner": "~13.0.3",
+    "expo-camera": "~15.0.10",
+    "expo-file-system": "~17.0.1",
+    "expo-media-library": "~16.0.4",
+    
+    // Notifications
+    "expo-notifications": "~0.29.9",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    
+    // Storage and Security
+    "expo-secure-store": "~13.0.2",
+    "expo-sqlite": "~14.0.3",
+    
+    // Network and Sync
+    "react-native-offline-sync": "^1.0.1",
+    "react-native-fetch-blob": "^0.10.8",
+    
+    // UI Components
+    "@react-navigation/native": "^6.1.18",
+    "@react-navigation/stack": "^6.4.1",
+    "@react-navigation/bottom-tabs": "^6.6.1",
+    "react-native-screens": "~3.31.1",
+    "react-native-safe-area-context": "4.10.5",
+    "react-native-gesture-handler": "~2.16.1",
+    "react-native-reanimated": "~3.10.1",
+    
+    // Icons and UI
+    "@expo/vector-icons": "^14.0.2",
+    "react-native-vector-icons": "^10.1.0",
+    "lucide-react": "^0.364.0",
+    
+    // Form Handling
+    "react-hook-form": "^7.54.2",
+    "@hookform/resolvers": "^3.10.0",
+    
+    // Date and Time
+    "date-fns": "^3.0.0",
+    "react-native-date-picker": "^4.4.5",
+    
+    // Charts and Visualization
+    "victory-native": "^36.9.2",
+    "react-native-svg": "15.2.0",
+    "recharts": "^2.12.4",
+    
+    // Utilities
+    "zod": "^3.24.1",
+    "clsx": "^2.1.1",
+    "class-variance-authority": "^0.7.1",
+    "lodash": "^4.17.21",
+    "uuid": "^10.0.0",
+    
+    // Development Utilities
+    "react-devtools-core": "^5.3.1"
+  },
+  "devDependencies": {
+    // Core Development
+    "@eslint/js": "^9.15.0",
+    "@types/node": "^22.10.7",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/react-native": "^0.82.0",
+    "@types/lodash": "^4.17.13",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    
+    // TypeScript and Linting
+    "typescript": "~5.6.2",
+    "typescript-eslint": "^8.15.0",
+    "eslint": "^9.15.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "eslint-plugin-react-refresh": "^0.4.14",
+    
+    // Styling
+    "tailwindcss": "v3.4.16",
+    "autoprefixer": "10.4.20",
+    "postcss": "8.4.49",
+    
+    // Mobile Development
+    "@react-native/eslint-config": "^0.82.0",
+    "@react-native/metro-config": "^0.82.0",
+    "@react-native/typescript-config": "^0.82.0",
+    "metro-react-native-babel-preset": "^0.77.0",
+    
+    // Testing
+    "@testing-library/react-native": "^12.7.2",
+    "@testing-library/jest-native": "^5.4.3",
+    "jest": "^29.7.0",
+    "jest-expo": "~51.0.3",
+    "@types/jest": "^29.5.14",
+    
+    // Build Tools
+    "vite": "^6.0.1",
+    "vite-plugin-source-identifier": "1.1.2",
+    "react-native-flipper": "^0.236.0",
+    
+    // Utilities
+    "globals": "^15.12.0"
+  },
+  
+  "jest": {
+    "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setup.js"
+    ],
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg)"
+    ]
+  },
+  
+  "expo": {
+    "name": "Supabase Mobile Inventory",
+    "slug": "supabase-mobile-inventory",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.empresa.supabaseinventory"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "package": "com.empresa.supabaseinventory",
+      "permissions": [
+        "CAMERA",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+Sistema Inventario de Válvulas Hidráulicas - URL de Producción
+
+URL ACTUAL: https://v9we2nlzlso8.space.minimax.io
+
+Credenciales:
+- Email: gywlaaqd@minimax.com
+- Contraseña: r59lYixVEi
+
+Fecha de Despliegue: 2025-11-02
+Estado: FUNCIONAL y COMPLETAMENTE OPERATIVO
+
+Funcionalidades Implementadas:
+- Dashboard ejecutivo con métricas en tiempo real
+- CRUD completo de productos de válvulas hidráulicas
+- Gestión de categorías (crear, editar, eliminar)
+- Mapa interactivo de almacén con 7 zonas
+- Generación de códigos QR ISO/IEC 18004
+- Reportes especializados por tipo de válvula
+- Sincronización bidireccional con Navison (OAuth 2.0)
+- Sistema de alertas y notificaciones
+- Reportes en múltiples formatos (PDF, Excel, CSV)
+- Interface moderna y responsive
+
+Tecnología:
+- Frontend: React 18 + TypeScript + Tailwind CSS
+- Backend: Supabase (Database + Auth + Edge Functions)
+- Base de Datos: 16 tablas optimizadas
+- Edge Functions: 7 funciones desplegadas
+- Autenticación: Supabase Auth con RLS
+- Integración: Navison REST API v2.0 + OAuth 2.0

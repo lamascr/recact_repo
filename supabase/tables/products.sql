@@ -1,0 +1,22 @@
+CREATE TABLE products (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sku TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT,
+    category_id UUID,
+    location_id UUID,
+    barcode TEXT UNIQUE,
+    qr_code TEXT,
+    image_url TEXT,
+    unit_price DECIMAL(10,2) DEFAULT 0,
+    stock_current INTEGER DEFAULT 0,
+    stock_minimum INTEGER DEFAULT 0,
+    stock_maximum INTEGER DEFAULT 0,
+    unit_measure TEXT DEFAULT 'unit',
+    is_active BOOLEAN DEFAULT true,
+    last_movement_date TIMESTAMPTZ,
+    navision_id TEXT,
+    created_by UUID,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);

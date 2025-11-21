@@ -1,0 +1,15 @@
+# IoT Device Simulator Requirements
+mqtt==4.2.1
+paho-mqtt==1.6.1
+requests==2.31.0
+redis==5.0.1
+psutil==5.9.6
+numpy==1.24.3
+pandas==2.0.3
+flask==2.3.3
+prometheus-client==0.17.1
+colorama==0.4.6
+tqdm==4.66.1
+python-dotenv==1.0.0
+aioredis==2.0.1
+websockets==11.0.3

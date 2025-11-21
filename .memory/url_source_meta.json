@@ -1,0 +1,170 @@
+{
+  "_source_id": 23,
+  "sources": {
+    "Análisis de Integración Microsoft Dynamics NAV": {
+      "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/web-services": {
+        "id": 1,
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/web-services",
+        "title": "Business Central Web Services - API Types and Capabilities",
+        "info": "Documentación oficial sobre los tres tipos de servicios web soportados: REST API, OData, SOAP. Explica que REST API es el método recomendado, que SOAP está deprecándose, y proporciona detalles sobre autenticación y mejores prácticas."
+      },
+      "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/api-overview": {
+        "id": 2,
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/api-overview",
+        "title": "REST API Web Services Overview",
+        "info": "Información detallada sobre las APIs REST de Business Central, versiones v1.0 y v2.0 disponibles, y opciones para desarrollar APIs personalizadas usando páginas API y consultas API."
+      },
+      "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/web-services-authentication": {
+        "id": 3,
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/web-services-authentication",
+        "title": "Web Services Authentication Methods",
+        "info": "Documentación completa sobre métodos de autenticación: OAuth es el recomendado, autenticación básica deprecada desde octubre 2022, NavUserPassword y AccessControlService para versiones on-premise, servicio a servicio para automatización."
+      },
+      "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/endpoints-apis-for-dynamics": {
+        "id": 4,
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/endpoints-apis-for-dynamics",
+        "title": "API Endpoints for Dynamics 365 Business Central",
+        "info": "Detalle de endpoints de API para versiones online y on-premise, autenticación Microsoft Entra ID vs básica, entidades de datos disponibles incluyendo 'Item', 'Item Ledger Entry', 'Location', y características de integración."
+      },
+      "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/dynamics-subscriptions": {
+        "id": 5,
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/dynamics-subscriptions",
+        "title": "Working with Webhooks in Dynamics 365 Business Central",
+        "info": "Documentación exhaustiva sobre webhooks: suscripción con handshake, notificaciones de cambios (created, updated, deleted, collection), expiración en 3 días, retry logic durante 36 horas, entidades soportadas y limitaciones."
+      },
+      "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.ledger.item-ledger-entry": {
+        "id": 6,
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.ledger.item-ledger-entry",
+        "title": "Item Ledger Entry Table Structure",
+        "info": "Estructura detallada de la tabla Item Ledger Entry (ID 32): campos como Entry No., Item No., Posting Date, Entry Type, Location Code, Quantity, Remaining Quantity, Document No., y relaciones con tablas de Item, Location, y tracking de inventario."
+      },
+      "https://www.eonesolutions.com/blog/tech-tuesday-improve-bc-performance/": {
+        "id": 7,
+        "publisher": "eOne Solutions",
+        "url": "https://www.eonesolutions.com/blog/tech-tuesday-improve-bc-performance/",
+        "title": "Performance Optimization for BC/NAV Integration",
+        "info": "Mejores prácticas de rendimiento: usar conector ODataV4 para versiones nuevas, optimizar filtros OData, usar Query APIs para consultas eficientes, evitar SQL directo para escritura, reducir campos de búsqueda para mejorar performance."
+      },
+      "https://www.simego.com/blog/reading-data-from-dynamics-nav-web-service-connector": {
+        "id": 8,
+        "publisher": "Simego",
+        "url": "https://www.simego.com/blog/reading-data-from-dynamics-nav-web-service-connector",
+        "title": "SOAP Web Services Integration with Navision",
+        "info": "Implementación práctica de integración SOAP con Navision: proceso de publicación de servicios web, configuración de Page 21 (Customer), uso del método ReadMultiple, y configuración de Data Synchronisation Studio para extracción de datos."
+      },
+      "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/web-services-best-practices": {
+        "id": 9,
+        "publisher": "Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/web-services-best-practices",
+        "title": "Web Services Best Practices",
+        "info": "Guía de mejores prácticas: usar HTTPS para seguridad, nomenclatura singular para entidades, Pascal casing para nombres compuestos, usar 'if GuiAllowed()' para código compatible UI/servicio web, responsabilidad compartida de rendimiento entre servidor y cliente."
+      }
+    },
+    "Válvulas Hidráulicas para Inventarios Empresariales": {
+      "https://www.fctvalve.com/library/valve-pressure-ratings-ansi-din-api": {
+        "id": 10,
+        "publisher": "FCT Valve",
+        "url": "https://www.fctvalve.com/library/valve-pressure-ratings-ansi-din-api",
+        "title": "Valve Pressure Ratings & Standards - ANSI, DIN, API Guide",
+        "info": "Especificaciones técnicas de presión y temperatura para válvulas, clases ANSI, estándares API, DIN y normativas industriales"
+      },
+      "https://www.unifiedalloys.com/blog/valves-101": {
+        "id": 11,
+        "publisher": "Unified Alloys",
+        "url": "https://www.unifiedalloys.com/blog/valves-101",
+        "title": "Valves 101: Valve Types, Sizes, Standards & More",
+        "info": "Tipos de válvulas, materiales de construcción, aplicaciones industriales, especificaciones técnicas y métodos de operación"
+      },
+      "https://www.poocca.com/news/classification-and-function-of-hydraulic-contr-50117085.html": {
+        "id": 12,
+        "publisher": "Poocca",
+        "url": "https://www.poocca.com/news/classification-and-function-of-hydraulic-contr-50117085.html",
+        "title": "Classification and function of hydraulic valves",
+        "info": "Clasificación de válvulas hidráulicas por función (presión, caudal, direccionales), especificaciones técnicas y aplicaciones industriales"
+      },
+      "https://www.engineeringtoolbox.com/api-valve-standards-d_378.html": {
+        "id": 13,
+        "publisher": "Engineering ToolBox",
+        "url": "https://www.engineeringtoolbox.com/api-valve-standards-d_378.html",
+        "title": "API - Valve Standards",
+        "info": "Estándares API para válvulas, especificaciones técnicas, pruebas de calidad, certificaciones API y normativas industriales"
+      },
+      "https://www.welco-valve.com/blog/international-trade-compliance-hydraulic-control-valve-certificat/": {
+        "id": 14,
+        "publisher": "Welco Valve",
+        "url": "https://www.welco-valve.com/blog/international-trade-compliance-hydraulic-control-valve-certificat/",
+        "title": "Hydraulic Control Valve Certifications",
+        "info": "Certificaciones internacionales para válvulas hidráulicas, cumplimiento de normas ISO, CE, API y estándares de calidad"
+      },
+      "https://www.fswelsford.com/blog-and-articles/pvc-brass-stainless-or-carbon-steel": {
+        "id": 15,
+        "publisher": "FS Welsford Co.",
+        "url": "https://www.fswelsford.com/blog-and-articles/pvc-brass-stainless-or-carbon-steel",
+        "title": "PVC, Brass, Stainless or Carbon Steel? - Valve Materials",
+        "info": "Materiales de construcción para válvulas (PVC, latón, acero inoxidable, acero al carbono), especificaciones técnicas y aplicaciones"
+      },
+      "https://proqc.com/blog/valve-inspection-quality-control-method-checklist/": {
+        "id": 16,
+        "publisher": "Pro QC International",
+        "url": "https://proqc.com/blog/valve-inspection-quality-control-method-checklist/",
+        "title": "Valve Inspection: Quality Control Methods & Checklist",
+        "info": "Control de calidad para válvulas, métodos de inspección, pruebas de presión, protocolos de verificación y listas de control"
+      },
+      "https://dantevalve.com/blog/valves-ship-building-maintenance/": {
+        "id": 17,
+        "publisher": "Dante Valve",
+        "url": "https://dantevalve.com/blog/valves-ship-building-maintenance/",
+        "title": "10 Types of Valves Used in Ship Building and Maintenance",
+        "info": "Aplicaciones de válvulas en construcción naval, tipos de válvulas marítimas, mantenimiento y aplicaciones offshore"
+      },
+      "https://www.rekithhydraulics.com/quality-of-hydraulic-valves/": {
+        "id": 18,
+        "publisher": "Rekith Hydraulics",
+        "url": "https://www.rekithhydraulics.com/quality-of-hydraulic-valves/",
+        "title": "How to Evaluate the Quality of Hydraulic Valves?",
+        "info": "Evaluación de calidad de válvulas hidráulicas, estándares ISO, certificaciones CE, pruebas de durabilidad y rendimiento"
+      },
+      "https://blog.brennaninc.com/importance-of-traceability-industrial-products": {
+        "id": 19,
+        "publisher": "Brennan Inc.",
+        "url": "https://blog.brennaninc.com/importance-of-traceability-industrial-products",
+        "title": "Importance of Traceability in Industrial Products",
+        "info": "Sistemas de trazabilidad industrial, números de lote (heat numbers), trazabilidad de materiales y control de calidad"
+      },
+      "https://www.target-hydraulics.com/hydraulic-valve-repair-and-maintenance-guide/": {
+        "id": 20,
+        "publisher": "Target Hydraulics",
+        "url": "https://www.target-hydraulics.com/hydraulic-valve-repair-and-maintenance-guide/",
+        "title": "Hydraulic Valve Repair and Maintenance Guide",
+        "info": "Mantenimiento de válvulas hidráulicas, vida útil, factores de deterioro, procedimientos preventivos y correctivos"
+      },
+      "https://www.asimergroup.com/en/types-of-industrial-valves-and-their-applications/": {
+        "id": 21,
+        "publisher": "Asimer Group",
+        "url": "https://www.asimergroup.com/en/types-of-industrial-valves-and-their-applications/",
+        "title": "Types of Industrial Valves and Their Applications",
+        "info": "Aplicaciones industriales de válvulas por sector: petroquímica, alimentario, farmacéutico, agua y saneamiento"
+      },
+      "https://continentalhydraulics.com/applications/oil-and-gas/": {
+        "id": 22,
+        "publisher": "Continental Hydraulics",
+        "url": "https://continentalhydraulics.com/applications/oil-and-gas/",
+        "title": "Oil and Gas Industry Applications",
+        "info": "Aplicaciones de válvulas hidráulicas en industria petrolera y gasífera, sistemas de perforación y refinería"
+      },
+      "https://www.logiwa.com/blog/manage-inventory-with-sku": {
+        "id": 23,
+        "publisher": "Logiwa",
+        "url": "https://www.logiwa.com/blog/manage-inventory-with-sku",
+        "title": "SKU Codes: The Building Blocks of Effective Inventory Management",
+        "info": "Sistemas de codificación SKU, gestión de inventarios, clasificación de productos y sistemas de almacén"
+      }
+    }
+  }
+}

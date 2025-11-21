@@ -1,0 +1,112 @@
+# Grafana Data Sources Configuration for MQTT Broker Industrial
+
+apiVersion: 1
+
+datasources:
+  # =====================================================
+  # Prometheus Data Source
+  # =====================================================
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: "15s"
+      queryTimeout: "60s"
+      httpMethod: "POST"
+      manageAlerts: true
+      alertmanagerUid: "alertmanager"
+      disableMetricsLookup: false
+      customQueryParameters: "step=15s"
+    editable: true
+
+  # =====================================================
+  # InfluxDB Data Source
+  # =====================================================
+  - name: InfluxDB
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    database: "iot_data"
+    jsonData:
+      version: "InfluxQL"
+      timeInterval: "15s"
+      httpMode: "GET"
+    editable: true
+
+  # =====================================================
+  # MQTT Performance Data Source
+  # =====================================================
+  - name: MQTT Performance
+    type: prometheus
+    access: proxy
+    url: http://mqtt-performance:9090
+    jsonData:
+      timeInterval: "10s"
+      queryTimeout: "30s"
+      httpMethod: "POST"
+    editable: true
+
+  # =====================================================
+  # Redis Data Source (if available)
+  # =====================================================
+  - name: Redis
+    type: prometheus
+    access: proxy
+    url: http://redis-exporter:9121
+    jsonData:
+      timeInterval: "30s"
+      queryTimeout: "60s"
+    editable: true
+
+  # =====================================================
+  # Load Balancer Stats
+  # =====================================================
+  - name: HAProxy Stats
+    type: prometheus
+    access: proxy
+    url: http://mqtt-loadbalancer:8404
+    jsonData:
+      timeInterval: "30s"
+    editable: true
+
+  # =====================================================
+  # Custom MQTT Exporter
+  # =====================================================
+  - name: MQTT Exporter
+    type: prometheus
+    access: proxy
+    url: http://mqtt-exporter:9235
+    jsonData:
+      timeInterval: "15s"
+      queryTimeout: "30s"
+    editable: true
+
+  # =====================================================
+  # External Alertmanager (Optional)
+  # =====================================================
+  # - name: Alertmanager
+  #   type: alertmanager
+  #   access: proxy
+  #   url: http://alertmanager:9093
+  #   jsonData:
+  #     implementation: prometheus
+
+  # =====================================================
+  # Jaeger Tracing (Optional)
+  # =====================================================
+  # - name: Jaeger
+  #   type: jaeger
+  #   access: proxy
+  #   url: http://jaeger:16686
+  #   jsonData:
+  #     tracesToLogs:
+  #       datasourceUid: 'loki'
+  #       tags: ['job', 'instance', 'pod', 'namespace']
+  #       mappedTags: [{ key: 'service.name', value: 'service' }]
+  #       mapTagNamesEnabled: false
+  #       spanStartTimeShift: '1h'
+  #       spanEndTimeShift: '1h'
+  #       filterByTraceID: false
+  #       filterBySpanID: false

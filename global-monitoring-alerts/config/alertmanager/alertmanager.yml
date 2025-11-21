@@ -1,0 +1,317 @@
+# Alertmanager Configuration - Global Monitoring & Escalation
+global:
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'alerts@monitoring.company.com'
+  smtp_auth_username: 'alerts@monitoring.company.com'
+  smtp_auth_password: 'password'
+
+# Templates for notifications
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# Routing tree for alert management
+route:
+  group_by: ['alertname', 'cluster', 'service', 'region']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 2h
+  receiver: 'default-receiver'
+  
+  routes:
+    # === CRITICAL ALERTS - IMMEDIATE ESCALATION ===
+    - match:
+        severity: critical
+      receiver: 'critical-escalation'
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 5m
+      continue: true
+
+    # === REGION-SPECIFIC ALERTS ===
+    - match:
+        region: us-east-1
+      receiver: 'us-region-team'
+      group_by: ['alertname', 'instance']
+      continue: true
+
+    - match:
+        region: eu-west-1
+      receiver: 'eu-region-team'
+      group_by: ['alertname', 'instance']
+      continue: true
+
+    - match:
+        region: ap-southeast-1
+      receiver: 'asia-region-team'
+      group_by: ['alertname', 'instance']
+      continue: true
+
+    # === SERVICE-SPECIFIC ALERTS ===
+    - match:
+        service_type: core
+      receiver: 'core-services-team'
+      group_by: ['alertname', 'service']
+      continue: true
+
+    - match:
+        service_type: ml
+      receiver: 'ml-team'
+      group_by: ['alertname', 'service']
+      continue: true
+
+    - match:
+        service_type: regional
+      receiver: 'regional-team'
+      group_by: ['alertname', 'service']
+      continue: true
+
+    # === SLA VIOLATIONS ===
+    - match:
+        alertname: SLAViolation
+      receiver: 'sla-escalation'
+      group_wait: 0s
+      repeat_interval: 10m
+      continue: true
+
+    # === ML-PREDICTED ALERTS ===
+    - match:
+        alert_source: ml-prediction
+      receiver: 'ml-alerts-team'
+      group_wait: 1m
+      repeat_interval: 30m
+      continue: true
+
+# Inhibition rules
+inhibit_rules:
+  # Inhibit lower severity alerts if critical alert is firing
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']
+
+  # Inhibit regional alerts if global alert is firing
+  - source_match:
+      scope: 'global'
+    target_match:
+      scope: 'regional'
+    equal: ['alertname', 'service']
+
+# Receivers configuration
+receivers:
+  # === DEFAULT RECEIVER ===
+  - name: 'default-receiver'
+    email_configs:
+      - to: 'devops@company.com'
+        subject: 'Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Instance: {{ .Labels.instance }}
+          Time: {{ .StartsAt }}
+          {{ end }}
+
+  # === CRITICAL ESCALATION ===
+  - name: 'critical-escalation'
+    email_configs:
+      - to: 'oncall@company.com'
+        subject: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+        body: |
+          🚨 CRITICAL ALERT DETECTED 🚨
+          
+          Alert Name: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          Region: {{ .GroupLabels.region }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          Time: {{ .StartsAt }}
+          
+          Current Status: {{ .Status }}
+          {{ if eq .Status "firing" }}
+          ⚠️ ALERT IS ACTIVE
+          {{ else if eq .Status "resolved" }}
+          ✅ ALERT RESOLVED
+          {{ end }}
+          {{ end }}
+          
+          This is an immediate escalation. Please investigate immediately.
+          
+          View in Grafana: http://grafana:3000
+          AlertManager: http://alertmanager:9093
+    slack_configs:
+      - api_url: 'YOUR_SLACK_WEBHOOK_URL'
+        channel: '#critical-alerts'
+        title: '🚨 Critical Alert: {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Instance:* {{ .Labels.instance }}
+          {{ end }}
+    webhook_configs:
+      - url: 'http://incident-manager:8085/webhooks/alertmanager'
+        send_resolved: true
+
+  # === REGIONAL TEAMS ===
+  - name: 'us-region-team'
+    email_configs:
+      - to: 'us-devops@company.com'
+        subject: 'US Region Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          🌍 US Region Alert
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+
+  - name: 'eu-region-team'
+    email_configs:
+      - to: 'eu-devops@company.com'
+        subject: 'EU Region Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          🌍 EU Region Alert
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+
+  - name: 'asia-region-team'
+    email_configs:
+      - to: 'asia-devops@company.com'
+        subject: 'Asia Region Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          🌍 Asia Region Alert
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+
+  # === SERVICE TEAMS ===
+  - name: 'core-services-team'
+    email_configs:
+      - to: 'core-services@company.com'
+        subject: 'Core Service Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          🏗️ Core Service Alert
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+
+  - name: 'ml-team'
+    email_configs:
+      - to: 'ml-team@company.com'
+        subject: 'ML Service Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          🤖 ML Service Alert
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+
+  - name: 'regional-team'
+    email_configs:
+      - to: 'regional-team@company.com'
+        subject: 'Regional Service Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          🌍 Regional Service Alert
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+
+  # === SLA ESCALATION ===
+  - name: 'sla-escalation'
+    email_configs:
+      - to: 'sla-team@company.com'
+        subject: '⚠️ SLA VIOLATION: {{ .GroupLabels.alertname }}'
+        body: |
+          ⚠️ SLA VIOLATION DETECTED ⚠️
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          Region: {{ .GroupLabels.region }}
+          
+          This alert indicates a potential SLA violation.
+          Immediate attention required.
+          
+          SLA Dashboard: http://grafana:3000/d/sla-overview
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          {{ end }}
+
+  # === ML ALERTS TEAM ===
+  - name: 'ml-alerts-team'
+    email_configs:
+      - to: 'ml-alerts@company.com'
+        subject: '🤖 ML Prediction Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          🤖 ML-PREDICTED ALERT
+          
+          Alert: {{ .GroupLabels.alertname }}
+          Service: {{ .GroupLabels.service }}
+          Region: {{ .GroupLabels.region }}
+          
+          This alert was predicted by ML models.
+          Confidence: {{ .Annotations.confidence }}
+          
+          {{ range .Alerts }}
+          Instance: {{ .Labels.instance }}
+          Description: {{ .Annotations.description }}
+          Confidence: {{ .Annotations.confidence }}
+          {{ end }}
+
+# Time-based rules for escalation
+time_intervals:
+  - name: 'business-hours'
+    time_intervals:
+      - times:
+          - start_time: '09:00'
+            end_time: '17:00'
+        weekdays: ['monday:friday']
+        location: 'UTC'
+
+  - name: 'after-hours'
+    time_intervals:
+      - times:
+          - start_time: '00:00'
+            end_time: '23:59'
+        weekdays: ['monday:friday']
+        location: 'UTC'
+    except:
+      - name: 'business-hours'
+
+  - name: 'weekends'
+    time_intervals:
+      - weekdays: ['saturday', 'sunday']
